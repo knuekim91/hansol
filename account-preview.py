@@ -17,14 +17,16 @@ from urllib.parse import urlsplit
 import webbrowser
 
 ROOT = Path(__file__).resolve().parent
-EXTERNAL_ORIGIN = os.environ.get("FLOWER_TEST_ORIGIN", "")
-if EXTERNAL_ORIGIN and not re.fullmatch(r"https://[a-z0-9-]+\.trycloudflare\.com", EXTERNAL_ORIGIN):
+RENDER_ORIGIN = os.environ.get("RENDER_EXTERNAL_URL", "")
+EXTERNAL_ORIGIN = RENDER_ORIGIN or os.environ.get("FLOWER_TEST_ORIGIN", "")
+if EXTERNAL_ORIGIN and not re.fullmatch(r"https://[a-z0-9-]+\.(?:trycloudflare\.com|onrender\.com)", EXTERNAL_ORIGIN):
     raise ValueError("Invalid external test origin")
 DRIVE_TEST = os.environ.get("FLOWER_TEST_DRIVE") if EXTERNAL_ORIGIN else None
 DATA = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "FlowerPath" / (
     "external-preview" if EXTERNAL_ORIGIN else "account-pilot"
 )
-HOST, PORT = "127.0.0.1", 8767 if EXTERNAL_ORIGIN else 8766
+HOST = "0.0.0.0" if RENDER_ORIGIN else "127.0.0.1"
+PORT = int(os.environ.get("PORT", "10000")) if RENDER_ORIGIN else (8767 if EXTERNAL_ORIGIN else 8766)
 ORIGIN = EXTERNAL_ORIGIN or f"http://{HOST}:{PORT}"
 COOKIE_SECURE = "; Secure" if EXTERNAL_ORIGIN else ""
 ATTEMPTS = {}
@@ -109,13 +111,23 @@ def initialize():
             ("student4b", "4반 시범 학생 B", 4, "student"),
             ("student5a", "5반 시범 학생 A", 5, "student"),
         ]
-        for account, name, room, role in entries:
+        hosted_accounts = os.environ.get("FLOWER_DEMO_HASHES", "").split(",") if RENDER_ORIGIN else []
+        if RENDER_ORIGIN and (len(hosted_accounts) != len(entries) or
+                              not all(re.fullmatch(r"[0-9a-f]{96}", item) for item in hosted_accounts)):
+            raise ValueError("Render requires five synthetic account password hashes")
+        for index, (account, name, room, role) in enumerate(entries):
+            if RENDER_ORIGIN:
+                entry = bytes.fromhex(hosted_accounts[index])
+                db.execute("INSERT INTO accounts (id,name,room,role,salt,password) VALUES (?,?,?,?,?,?)",
+                           (account, name, room, role, entry[:16], entry[16:]))
+                continue
             password = secrets.token_urlsafe(14)
             salt = secrets.token_bytes(16)
             db.execute("INSERT INTO accounts (id,name,room,role,salt,password) VALUES (?,?,?,?,?,?)",
                        (account, name, room, role, salt, password_hash(password, salt)))
             print(account, password, flush=True)
-        print("위 암호는 이 컴퓨터의 시범 계정에만 사용하세요.", flush=True)
+        if not RENDER_ORIGIN:
+            print("위 암호는 이 컴퓨터의 시범 계정에만 사용하세요.", flush=True)
 
 
 class Request(BaseHTTPRequestHandler):
@@ -224,7 +236,7 @@ class Request(BaseHTTPRequestHandler):
         with closing(database()) as db, db:
             account, token = self.session(db)
             if path == "/api/login":
-                address = self.headers.get("CF-Connecting-IP") or self.client_address[0]
+                address = (self.headers.get("X-Forwarded-For", "").split(",")[-1].strip() if RENDER_ORIGIN else self.headers.get("CF-Connecting-IP")) or self.client_address[0]
                 if not allow_login(address):
                     self.json(429, {"error": "잠시 뒤 다시 로그인해 주세요."})
                     return
