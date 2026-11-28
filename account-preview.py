@@ -113,7 +113,7 @@ def initialize():
         ]
         hosted_accounts = os.environ.get("FLOWER_DEMO_HASHES", "").split(",") if RENDER_ORIGIN else []
         if RENDER_ORIGIN and (len(hosted_accounts) != len(entries) or
-                              not all(re.fullmatch(r"[0-9a-f]{96}", item) for item in hosted_accounts)):
+                              not all(re.fullmatch(r"[0-9a-f]{160}", item) for item in hosted_accounts)):
             raise ValueError("Render requires five synthetic account password hashes")
         for index, (account, name, room, role) in enumerate(entries):
             if RENDER_ORIGIN:
