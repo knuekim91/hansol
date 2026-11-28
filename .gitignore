@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+*.log
+시험 계정.txt
