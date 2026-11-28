@@ -18,7 +18,6 @@ let recordingTimer;
 let narration;
 const accountMode = location.pathname==='/student';
 let accountProgress = null;
-let studentRoom = 4;
 let recordingBlob = null;
 let submitting = false;
 let submitted = false;
@@ -123,7 +122,7 @@ function home() {
   return `
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow"><span>✿</span> 한솔초등학교 3학년 ${studentRoom}반 한국어 문해력</p>
+        <p class="eyebrow"><span>✿</span> 한솔초등학교 3학년 한국어 문해력</p>
         <h1>매일 15분,<br><em>우리말 꽃길</em></h1>
         <p class="intro">그림을 보고, 소리 내어 읽고,<br>새로 배운 낱말로 나만의 꽃을 피워요.</p>
         ${next?`<a class="primary" href="${lessonLink('learn',next)}">${next}차시 ${p.finished ? '다시 보기' : p.done.length || Object.keys(p.answers).length ? '이어서 하기' : '학습 시작'} <span aria-hidden="true">→</span></a>`:'<a class="primary" href="#map">학습 일정 보기 →</a>'}
@@ -517,7 +516,6 @@ async function openStudentAccount() {
   const response=await fetch('/api/me');
   const account=response.ok ? await response.json() : null;
   if(account?.role!=='student') { location.replace('/'); return; }
-  studentRoom=account.room===5 ? 5 : 4;
   accountProgress=account.progress;
   profileSelect.closest('label').hidden=true;
   const name=document.querySelector('#student-name');
