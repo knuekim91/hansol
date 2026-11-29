@@ -81,7 +81,6 @@ function update(change) {
   return record;
 }
 
-const artId = cue => typeof cue==='string' ? 'cue:'+cue : cue;
 const escapeAttribute = value => value.replaceAll('&','&amp;').replaceAll('"','&quot;');
 const picture = (id, description='') => '<canvas class="art" data-art="'+id+'" '+(description ? 'role="img" aria-label="'+escapeAttribute(description)+'"' : 'aria-hidden="true"')+'></canvas>';
 const button = (label, action, style='soft') => '<button type="button" class="'+style+'" data-action="'+action+'">'+label+'</button>';
@@ -173,8 +172,13 @@ function map() {
       }).join('')}</div></section>`).join('');
 }
 
+function photoFigure(photo) {
+  return photo ? `<figure class="question-photo"><img src="${photo.src}" alt="${escapeAttribute(photo.alt)}" width="${photo.width}" height="${photo.height}" loading="lazy" decoding="async"><figcaption aria-hidden="true">${photo.alt}</figcaption></figure>` : '';
+}
+
 function wordCard(word,i) {
-  return `<article class="word-card">${picture(artId(word[3] ?? i), word[0]+'을 보여 주는 그림')}<div class="word-body">
+  const photo=currentLesson().quizzes[0][i]?.photo;
+  return `<article class="word-card">${photoFigure(photo)}<div class="word-body">
     <h2>${word[0]}</h2><p>${word[1]}</p><p class="example">${word[2]}</p>${button('♪ 낱말과 예문 듣기','word-'+i)}</div></article>`;
 }
 
@@ -253,7 +257,7 @@ function quiz(q, index, record, reviewing=false) {
   return `<form class="question panel${vocabulary?" vocab-question":""}" data-question="${q.id}" data-review="${reviewing}" novalidate>
     <h3>${index+1}. ${q.instruction || q.prompt}</h3>
     ${q.instruction?'<p class="spelling-clue">'+q.prompt+'</p>':''}
-    ${q.photo ? `<figure class="question-photo"><img src="${q.photo.src}" alt="${escapeAttribute(q.photo.alt)}" width="${q.photo.width}" height="${q.photo.height}" loading="lazy" decoding="async"><figcaption aria-hidden="true">${q.photo.alt}</figcaption></figure>` : ''}
+    ${photoFigure(q.photo)}
     <div class="question-actions">${q.options ? `<fieldset><legend class="sr">알맞은 답 고르기</legend>${q.options.map((option,i)=>`<label class="option"><input type="radio" name="answer" value="${i}" ${answer?.value===option?'checked':''} ${answer?'disabled':''}><span>${option}</span></label>`).join('')}</fieldset>` :
     `<label class="write">답으로 쓸 낱말 <input name="answer" type="text" maxlength="24" autocomplete="off" spellcheck="false" ${answer?'disabled':''}></label>`}
     <button class="${vocabulary?"primary":"soft"}" type="submit" ${answer?'disabled':''}>정답 확인</button></div>
@@ -299,7 +303,7 @@ function learn(p) {
   const lesson=currentLesson();
   if(step===steps.length) return `<section class="panel celebration"><div class="flower-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>${picture('garden')}<h1>${lessonId}차시를 마쳤어요!</h1><p>‘${lesson.title}’의 네 가지 활동을 마쳤어요.</p><p class="tag">분홍 꽃 1송이 · 20 코인</p><div class="controls"><a class="primary" href="#garden">꽃 정원 보기 →</a><a class="soft" href="${lessonLink('review',lessonId)}">오답 복습</a>${lessonId<lessons.length && lessonOpen(lessonId+1)?'<a class="soft" href="'+lessonLink('learn',lessonId+1)+'">다음 차시 →</a>':''}</div></section>`;
   const descriptions = [
-    '그림을 보고 낱말의 뜻과 예문을 익혀요.',
+    '사진과 쉬운 뜻, 예문으로 낱말을 익혀요.',
     '사진과 뜻을 보고 알맞은 낱말을 골라보세요.',
     '낱말을 바르게 고르고, 직접 써 봐요.',
     '글을 소리 내어 읽어 보고 세 가지 질문에 답해요.'
