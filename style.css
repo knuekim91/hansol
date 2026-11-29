@@ -309,3 +309,20 @@ audio { max-width: 100%; margin: 6px 0; }
   .word-celebration-burst { display: none; }
 }
 #app:has(.vocab-question) .page-title h1 { font-size: clamp(1.8rem,3vw,2.35rem); }
+
+.steps {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  padding: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 17px;
+  background: #faf6ff;
+  box-shadow: 0 4px 12px #39284922;
+}
+html:has(.steps) { scroll-padding-top: 90px; }
+@media (max-width: 620px) {
+  .steps { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; padding: 5px; }
+  .steps button { font-size: .86rem; }
+  html:has(.steps) { scroll-padding-top: 116px; }
+}
