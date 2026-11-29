@@ -14,11 +14,16 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from mimetypes import guess_type
 from urllib.parse import urlsplit
+from google_drive_store import DriveStore
 import webbrowser
 
 ROOT = Path(__file__).resolve().parent
 RENDER_ORIGIN = os.environ.get("RENDER_EXTERNAL_URL", "")
 EXTERNAL_ORIGIN = RENDER_ORIGIN or os.environ.get("FLOWER_TEST_ORIGIN", "")
+HOSTED_OPERATION = bool(RENDER_ORIGIN and os.environ.get("FLOWER_ACCOUNT_ROSTER"))
+DRIVE = DriveStore(json.loads(os.environ["FLOWER_DRIVE_OAUTH_JSON"]),
+                   os.environ["FLOWER_DRIVE_FOLDER"]) if HOSTED_OPERATION else None
+
 if EXTERNAL_ORIGIN and not re.fullmatch(r"https://[a-z0-9-]+\.(?:trycloudflare\.com|onrender\.com)", EXTERNAL_ORIGIN):
     raise ValueError("Invalid external test origin")
 DRIVE_TEST = os.environ.get("FLOWER_TEST_DRIVE") if EXTERNAL_ORIGIN else None
@@ -102,6 +107,36 @@ def initialize():
             INSERT OR IGNORE INTO lesson_recordings
                 SELECT student,1,mime,audio,submitted FROM recordings;
         """)
+        if HOSTED_OPERATION:
+            roster = json.loads(os.environ["FLOWER_ACCOUNT_ROSTER"])
+            if (not roster or len({item["id"] for item in roster}) != len(roster)
+                    or len({item["name"] for item in roster}) != len(roster)):
+                raise ValueError("The live roster requires unique account names and IDs")
+            valid = {item["id"] for item in roster}
+            for row in db.execute("SELECT id FROM accounts").fetchall():
+                if row["id"] not in valid:
+                    db.execute("DELETE FROM accounts WHERE id=?", (row["id"],))
+                    db.execute("DELETE FROM sessions WHERE account=?", (row["id"],))
+            for item in roster:
+                if (item["role"] not in ("student", "teacher") or item["room"] not in (4, 5)
+                        or not re.fullmatch(r"[a-z0-9-]+", item["id"])):
+                    raise ValueError("Invalid account role, room, or ID")
+                salt = bytes.fromhex(item["salt"])
+                digest = bytes.fromhex(item["password_hash"])
+                if len(salt) != 16 or len(digest) != 64:
+                    raise ValueError("Invalid account password digest")
+                progress, recordings = DRIVE.load(item["id"]) if item["role"] == "student" else ({}, {})
+                db.execute("""
+                    INSERT INTO accounts (id,name,room,role,salt,password,progress) VALUES (?,?,?,?,?,?,?)
+                    ON CONFLICT(id) DO UPDATE SET name=excluded.name,room=excluded.room,role=excluded.role,
+                        salt=excluded.salt,password=excluded.password,progress=excluded.progress
+                """, (item["id"], item["name"], item["room"], item["role"], salt, digest,
+                      json.dumps({"lessons": progress}, ensure_ascii=False)))
+                db.execute("DELETE FROM lesson_recordings WHERE student=?", (item["id"],))
+                for number, (mime, stamp, file_id) in recordings.items():
+                    db.execute("INSERT INTO lesson_recordings VALUES (?,?,?,?,?)",
+                               (item["id"], int(number), mime, file_id.encode(), stamp))
+            return
         if db.execute("SELECT COUNT(*) FROM accounts").fetchone()[0]:
             return
         entries = [
@@ -182,13 +217,18 @@ class Request(BaseHTTPRequestHandler):
                             """, (row["id"],))
                         ]} for row in rows
                     ])
-                elif match := re.fullmatch(r"/api/recordings/([a-z0-9]+)(?:/([1-9]|1[0-6]))?", path):
+                elif match := re.fullmatch(r"/api/recordings/([a-z0-9-]+)(?:/([1-9]|1[0-6]))?", path):
                     row = db.execute("""
                         SELECT r.mime,r.audio FROM lesson_recordings r JOIN accounts a ON a.id=r.student
                         WHERE r.student=? AND r.lesson=? AND ((?='teacher' AND a.room=?) OR r.student=?)
                     """, (match[1], int(match[2] or 1), account["role"], account["room"], account["id"])).fetchone()
-                    if row:
-                        self.reply(200, row["audio"], row["mime"])
+                    if row and (not HOSTED_OPERATION or account["role"] == "teacher"):
+                        try:
+                            audio = DRIVE.download(row["audio"].decode()) if DRIVE else row["audio"]
+                        except OSError:
+                            self.json(503, {"error": "드라이브 녹음을 불러오지 못했어요."})
+                            return
+                        self.reply(200, audio, row["mime"])
                     else:
                         self.json(404, {"error": "녹음을 찾을 수 없어요."})
                 else:
@@ -248,12 +288,16 @@ class Request(BaseHTTPRequestHandler):
                 except (ValueError, KeyError, TypeError):
                     self.json(400, {"error": "로그인 정보를 확인해 주세요."})
                     return
-                row = db.execute("SELECT * FROM accounts WHERE id=?", (login,)).fetchone()
+                if HOSTED_OPERATION:
+                    row = db.execute("SELECT * FROM accounts WHERE name=?", (login.strip(),)).fetchone()
+                else:
+                    row = db.execute("SELECT * FROM accounts WHERE id=?", (login,)).fetchone()
                 salt = row["salt"] if row else bytes(16)
                 calculated = password_hash(password, salt)
                 if not row or not secrets.compare_digest(calculated, row["password"]):
                     self.json(401, {"error": "아이디 또는 비밀번호가 맞지 않아요."})
                     return
+                login = row["id"]
                 secret = secrets.token_urlsafe(32)
                 db.execute("DELETE FROM sessions WHERE token=? OR expires<=?", (token, int(time.time())))
                 db.execute("INSERT INTO sessions VALUES (?,?,?)",
@@ -290,11 +334,15 @@ class Request(BaseHTTPRequestHandler):
                 db.execute("UPDATE accounts SET progress=? WHERE id=?",
                            (json.dumps({"lessons": lessons}, ensure_ascii=False), account["id"]))
                 try:
-                    save_test_copy(account["id"], f"progress-{progress_lesson[1]}.json",
-                                   json.dumps(value, ensure_ascii=False).encode())
+                    name = f"progress-{progress_lesson[1]}.json"
+                    data = json.dumps(value, ensure_ascii=False).encode()
+                    if DRIVE:
+                        DRIVE.save(account["id"], name, data, "application/json")
+                    else:
+                        save_test_copy(account["id"], name, data)
                 except OSError:
                     db.rollback()
-                    self.json(503, {"error": "드라이브에 테스트 진도를 저장하지 못했어요."})
+                    self.json(503, {"error": "드라이브에 진도를 저장하지 못했어요."})
                     return
                 db.commit()
                 self.json(200, {})
@@ -309,13 +357,19 @@ class Request(BaseHTTPRequestHandler):
                 if not valid:
                     self.json(400, {"error": "지원하는 녹음 파일을 다시 만들어 주세요."})
                     return
-                db.execute("INSERT OR REPLACE INTO lesson_recordings VALUES (?,?,?,?,?)",
-                           (account["id"], int(recording_lesson[1]), mime, audio, int(time.time())))
+                db.execute("BEGIN IMMEDIATE")
                 try:
-                    save_test_copy(account["id"], f"recording-{recording_lesson[1]}.{mime.split('/')[1]}", audio)
+                    name = f"recording-{recording_lesson[1]}.{mime.split('/')[1]}"
+                    if DRIVE:
+                        stored = DRIVE.save(account["id"], name, audio, mime).encode()
+                    else:
+                        save_test_copy(account["id"], name, audio)
+                        stored = audio
+                    db.execute("INSERT OR REPLACE INTO lesson_recordings VALUES (?,?,?,?,?)",
+                               (account["id"], int(recording_lesson[1]), mime, stored, int(time.time())))
                 except OSError:
                     db.rollback()
-                    self.json(503, {"error": "드라이브에 테스트 녹음을 저장하지 못했어요."})
+                    self.json(503, {"error": "드라이브에 녹음을 저장하지 못했어요."})
                     return
                 db.commit()
                 self.json(200, {})
