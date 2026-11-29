@@ -179,7 +179,8 @@ function photoFigure(photo) {
 }
 
 function wordCard(word,i) {
-  const photo=currentLesson().quizzes[0][i]?.photo;
+  const photo=currentLesson().quizzes[0][i]?.photo ||
+    (lessonId===1 ? firstLessonWordPhotos[word[0]] : null);
   return `<article class="word-card">${photoFigure(photo)}<div class="word-body">
     <h2>${word[0]}</h2><p>${word[1]}</p><p class="example">${word[2]}</p>${button('♪ 낱말과 예문 듣기','word-'+i)}</div></article>`;
 }
@@ -225,7 +226,9 @@ function refreshBlockLocks(deck) {
   const selected=controls.findIndex(button=>button.getAttribute('aria-pressed')==='true');
   const next=deck.hasAttribute('data-sequential')?controls.findIndex(button=>!button.dataset.result):-1;
   controls.forEach((button,i)=>{button.disabled=next>=0 && i>next;});
-  deck.querySelector('[data-block-move="1"]').disabled=!controls[selected+1] || controls[selected+1].disabled;
+  const forward=deck.querySelector('[data-block-move="1"]');
+  forward.disabled=!controls[selected+1] || controls[selected+1].disabled;
+  forward.toggleAttribute('data-correct-next',!forward.disabled && controls[selected]?.dataset.result==='정답');
 }
 
 function completeStep(record) {

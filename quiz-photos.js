@@ -24,7 +24,12 @@ const quizPhotos = [
       "width": 639,
       "height": 482
     },
-    null
+    {
+      "src": "photos/01-05.webp",
+      "alt": "모래사장 너머로 넓은 바다가 보여요.",
+      "width": 720,
+      "height": 540
+    }
   ],
   [
     {
@@ -387,3 +392,24 @@ const quizPhotos = [
     null
   ]
 ];
+
+const firstLessonWordPhotos = {
+  "조개껍데기": {
+    "src": "photos/01-06.webp",
+    "alt": "모래 위에 조개껍데기가 있어요.",
+    "width": 500,
+    "height": 365
+  },
+  "안내판": {
+    "src": "photos/01-07.webp",
+    "alt": "길과 장소를 알려 주는 안내판이에요.",
+    "width": 429,
+    "height": 540
+  },
+  "되돌아오다": {
+    "src": "photos/01-08.svg",
+    "alt": "BACK 글자와 왔던 방향으로 돌아가는 화살표가 있는 간판이에요.",
+    "width": 720,
+    "height": 480
+  }
+};

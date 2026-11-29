@@ -390,3 +390,10 @@ html:has(.steps) { scroll-padding-top: 90px; }
 .steps [data-next-step] { border-color: #8060b3; box-shadow: inset 0 -3px 0 #ad93d5; }
 .item-block:disabled { background: #f5f0f5; border-color: #e5dce9; color: #675a71; }
 .lesson-summary { margin: 8px 0 22px; }
+
+[data-correct-next]:enabled {
+  background: #bdebd9;
+  color: #154d3a;
+  box-shadow: 0 3px 0 #338366;
+}
+[data-correct-next]:enabled:hover { background: #a5dfc9; }

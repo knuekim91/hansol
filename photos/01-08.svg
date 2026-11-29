@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" width="720" height="480">
+  <rect width="720" height="480" fill="#e1f3ed"/>
+  <path d="M0 389Q160 339 360 402T720 375V480H0Z" fill="#bbded0"/>
+  <rect x="339" y="299" width="42" height="181" rx="10" fill="#31574d"/>
+  <rect x="103" y="89" width="514" height="246" rx="28" fill="#126658"/>
+  <rect x="117" y="103" width="486" height="218" rx="18" fill="none" stroke="#fff" stroke-width="4"/>
+  <path d="M274 251v-36a38 38 0 0 0-38-38h-64m0 0 34-31m-34 31 34 31" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="310" y="237" fill="#fff" font-family="Arial,sans-serif" font-weight="bold" font-size="93">BACK</text>
+</svg>
