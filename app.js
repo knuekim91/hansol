@@ -311,7 +311,7 @@ async function speak(file, content) {
   const path='2027/'+lessonId+'/'+file+'.mp3';
   const audio=new Audio('./audio/'+path);
   audio.preservesPitch=true;
-  audio.playbackRate=1.12;
+  audio.playbackRate=1.26;
   narration=audio;
   audio.onended=()=>{ if(narration===audio) { narration=null; notice(''); } };
   try {
@@ -333,7 +333,7 @@ function speakWithDevice(content) {
   const utterance=new SpeechSynthesisUtterance(content);
   utterance.lang='ko-KR';
   utterance.voice=voice;
-  utterance.rate=.96;
+  utterance.rate=1.10;
   utterance.onerror=event=>{
     if(!['canceled','interrupted'].includes(event.error)) notice('읽어주기를 시작하지 못했어요. 기기의 한국어 음성 설정을 확인해 주세요.');
   };
