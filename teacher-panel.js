@@ -35,6 +35,8 @@ function mountTeacherPanel(existing) {
     if(response.status===401 || response.status===403) { pagesSession.forget(); location.replace(logoutHome); return; }
     if(!response.ok) throw new Error('학습 기록을 불러오지 못했어요.');
     const records = await response.json();
+    const expanded = new Set([...panel.querySelectorAll('details[open][data-student]')].map(item=>item.dataset.student));
+    panel.querySelector('#teacher-status').textContent=records.length?'':'등록된 담당 학생이 없습니다.';
     const content = records.map(student=>{
       const card = document.createElement('article');
       card.className = 'teacher-student';
@@ -42,25 +44,34 @@ function mountTeacherPanel(existing) {
       heading.textContent = student.name;
       const summary = document.createElement('p');
       const progress = Object.fromEntries(Object.entries(student.progress.lessons || {}).filter(([,entry])=>entry.course===courseId));
-      const recordings = new Map(student.recordings.map(item=>[item.lesson,item.submitted]));
+      const recordings = new Map(student.recordings.map(item=>[Number(item.lesson),item.submitted]));
       const completed = Object.values(progress).filter(record=>record.finished).length;
       summary.textContent = '완료 '+completed+' / '+lessons.length+'차시 · 녹음 제출 '+recordings.size+'차시';
-      card.append(heading,summary);
+      const details=document.createElement('details');
+      details.dataset.student=student.id;
+      details.open=expanded.has(student.id);
+      const toggle=document.createElement('summary');
+      toggle.className='student-detail-toggle';
+      toggle.textContent='차시별 학습현황과 녹음';
+      details.append(toggle);
+      card.append(heading,summary,details);
       lessons.forEach((item,index)=>{
         const number=index+1;
         const record=progress[number];
         const submitted=recordings.get(number);
-        if(!record && !submitted) return;
         const row=document.createElement('section');
         row.className='student-lesson';
         const title=document.createElement('h4');
         title.textContent=number+'차시 · '+item.title;
         const stats=document.createElement('p');
-        stats.textContent='진도 '+(record?.done?.length || 0)+' / 4단계 · 복습할 문제 '+Object.keys(record?.mistakes || {}).length+'개';
+        const count=record?.done?.length || 0;
+        const status=record?.finished?'학습 완료':record?'학습 중':'학습 시작 전';
+        stats.textContent=status+' · '+count+' / '+steps.length+'단계'+
+          (record?' · 복습할 문제 '+Object.keys(record.mistakes || {}).length+'개':'');
         row.append(title,stats);
         if(submitted) {
           const date=document.createElement('p');
-          date.textContent='녹음 제출 · '+new Date(submitted*1000).toLocaleString('ko-KR');
+          date.textContent='녹음 제출 · '+new Date(submitted*1000).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
           const audio=document.createElement('audio');
           audio.controls=true;
           audio.preload='none';
@@ -82,6 +93,7 @@ function mountTeacherPanel(existing) {
                 audio.src=objectURL;
                 audio.hidden=false;
                 play.hidden=true;
+                audio.focus();
                 audio.play().catch(()=>{});
               } catch {
                 play.textContent='녹음 다시 불러오기';
@@ -92,8 +104,12 @@ function mountTeacherPanel(existing) {
             audio.src=path;
             row.append(date,audio);
           }
+        } else {
+          const missing=document.createElement('p');
+          missing.textContent='녹음 미제출';
+          row.append(missing);
         }
-        card.append(row);
+        details.append(row);
       });
       return card;
     });
