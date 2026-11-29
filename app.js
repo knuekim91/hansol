@@ -391,8 +391,8 @@ function render(focus=false) {
   app.innerHTML = (storageFailed ? '<p class="warning" role="status">브라우저가 저장을 막고 있어요. 이 창을 닫으면 진도가 사라질 수 있어요.</p>' : '') +
     screen(p) + '<p id="sound-status" class="notice" role="status"></p>';
   app.querySelectorAll('canvas').forEach(drawPicture);
-  app.querySelectorAll('.question input[type="text"]:disabled').forEach(input=>{
-    input.value=p.answers[input.form.dataset.question].value;
+  app.querySelectorAll('.question[data-review="false"] input[type="text"]').forEach(input=>{
+    input.value=p.answers[input.form.dataset.question]?.value ?? '';
   });
   syncRecorder();
   if(route==='learn' && !gated && step<steps.length) {
