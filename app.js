@@ -112,15 +112,14 @@ function lockedLesson() {
     '<div class="panel"><a class="primary" href="#map">학습 지도 보기 →</a></div>';
 }
 
-function home() {
-  const all=records();
-  const completed=completedCount();
+function nextLesson(all=records()) {
   const available=lessons.filter((_,i)=>lessonOpen(i+1)).length;
-  const next=lessons.findIndex((_,i)=>i<available && !all[i+1]?.finished)+1 || available;
+  return lessons.findIndex((_,i)=>i<available && !all[i+1]?.finished)+1 || available;
+}
+
+function home() {
+  const next=nextLesson();
   const p=progress(next);
-  const upcoming=available+1;
-  const wrong=Object.values(all).reduce((total,record)=>total+Object.keys(record.mistakes).length,0);
-  const reviewLesson=lessons.findIndex((_,i)=>i<available && Object.keys(all[i+1]?.mistakes || {}).length)+1 || next || 1;
   return `
     <section class="hero">
       <div class="hero-copy">
@@ -128,20 +127,37 @@ function home() {
         <h1>매일 15분,<br><em>우리말 꽃길</em></h1>
         <p class="intro">그림을 보고, 소리 내어 읽고,<br>새로 배운 낱말로 나만의 꽃을 피워요.</p>
         ${next?`<a class="primary" href="${lessonLink('learn',next)}">${next}차시 ${p.finished ? '다시 보기' : p.done.length || Object.keys(p.answers).length ? '이어서 하기' : '학습 시작'} <span aria-hidden="true">→</span></a>`:'<a class="primary" href="#map">학습 일정 보기 →</a>'}
-        <p class="hero-meta">${next?`${next}차시 · ${lessons[next-1].title} <span>•</span> 15~20분`:`1차시는 ${scheduledDate(upcoming)}에 열려요.`}</p>
+        <p class="hero-meta">${next?`${next}차시 · ${lessons[next-1].title} <span>•</span> 15~20분`:`1차시는 ${scheduledDate(1)}에 열려요.`}</p>
       </div>
       ${picture('hero')}
-    </section>
-    <section class="dashboard">
-      <div class="section-title"><div><h2>나의 꽃길</h2><p>오늘 어디까지 왔을까요?</p></div><span class="tag">16차시 학습</span></div>
-      <div class="tiles">
-        <article class="tile progress"><span class="tile-icon lavender" aria-hidden="true">✓</span><div><h3>오늘의 진도</h3><strong>${p.done.length}<small> / 4단계</small></strong><progress value="${p.done.length}" max="4" aria-label="오늘의 진도"></progress></div></article>
-        <a href="#map" class="tile"><span class="tile-icon mint" aria-hidden="true">⌘</span><div><h3>전체 학습 지도</h3><strong>${completed}<small> / 16차시 완료</small></strong></div><span class="arrow" aria-hidden="true">↗</span></a>
-        <a href="#garden" class="tile"><span class="tile-icon pink" aria-hidden="true">✿</span><div><h3>나의 꽃 정원</h3><strong>${completed}<small> 송이</small></strong></div><span class="arrow" aria-hidden="true">↗</span></a>
-      </div>
-      <div class="quick"><a href="${lessonLink('dictionary',next || 1)}"><span aria-hidden="true">▤</span> 낱말 사전 <b>${lessons.length*8}개</b></a><a href="${lessonLink('review',reviewLesson)}"><span aria-hidden="true">↻</span> 오답 복습 <b>${wrong}개</b></a></div>
     </section>`;
 }
+
+const learningStatus=document.querySelector('#learning-status');
+const statusButton=document.querySelector('#student-name');
+
+function openLearningStatus() {
+  const all=records();
+  const next=nextLesson(all);
+  const current=progress(next);
+  const complete=completedCount();
+  const wrong=Object.values(all).reduce((total,record)=>total+Object.keys(record.mistakes).length,0);
+  const firstReview=lessons.findIndex((_,i)=>lessonOpen(i+1) && Object.keys(all[i+1]?.mistakes || {}).length)+1 || next || 1;
+  learningStatus.querySelector('#learning-status-summary').innerHTML=`
+    <dl class="learning-stats">
+      <div><dt>이번 차시 진도</dt><dd>${current.done.length} / 4단계</dd></div>
+      <div><dt>완료한 차시</dt><dd>${complete} / ${lessons.length}차시</dd></div>
+      <div><dt>모은 꽃 · 코인</dt><dd>${complete}송이 · ${complete*20}코인</dd></div>
+    </dl>
+    <div class="status-links"><a class="soft" href="#map">학습 지도</a><a class="soft" href="#garden">꽃 정원</a><a class="soft" href="${lessonLink('review',firstReview)}">오답 복습 ${wrong}개</a></div>`;
+  learningStatus.showModal();
+}
+
+statusButton.addEventListener('click',openLearningStatus);
+document.querySelector('#close-learning-status').addEventListener('click',()=>learningStatus.close());
+learningStatus.addEventListener('click',event=>{
+  if(event.target.closest('a')) learningStatus.close();
+});
 
 function map() {
   return pageTitle('전체 학습 지도','4주 동안 16차시의 낱말을 만나요. '+(schedule.mode==='preview'?'제작 중에는 날짜와 관계없이 모든 차시를 열 수 있어요.':'예정일이 된 차시를 열 수 있어요. 지난 차시도 다시 학습할 수 있어요.')) +
@@ -601,6 +617,8 @@ async function openStudentAccount(existing) {
   const name=document.querySelector('#student-name');
   name.hidden=false;
   name.textContent=account.name;
+  name.setAttribute('aria-label',account.name+'의 학습현황');
+  name.title='나의 학습현황';
   document.querySelector('#storage-description').textContent='진도와 직접 제출한 녹음은 시범 컴퓨터에 저장돼요.';
   const logout=document.querySelector('#student-logout');
   logout.hidden=false;

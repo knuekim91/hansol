@@ -4,6 +4,7 @@ function mountTeacherPanel(existing) {
   const profile=document.querySelector('#profile').closest('label');
   profile.hidden=true;
   document.querySelector('#coins').hidden=true;
+  document.querySelector('#student-name').hidden=true;
   const logout=document.querySelector('#student-logout');
   logout.hidden=false;
 

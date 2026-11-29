@@ -20,7 +20,7 @@
 <header><div class="bar">
 <a class="brand" href="#home"><span class="logo" aria-hidden="true">✿</span> 우리말 꽃길</a>
 <nav aria-label="주 메뉴"><a href="#home">홈</a><a href="#map">학습 지도</a><a href="#dictionary">낱말 사전</a><a href="#review">오답 복습</a><a href="#garden">꽃 정원</a></nav>
-<div class="account"><a href="#garden" id="coins" class="coin" aria-label="코인 정원"></a><label class="profile"><span class="sr">내 프로필</span><select id="profile"><option value="rabbit">토끼 친구</option><option value="bear">곰 친구</option></select></label><span id="student-name" hidden></span><button type="button" id="student-logout" class="soft" hidden>로그아웃</button></div>
+<div class="account"><a href="#garden" id="coins" class="coin" aria-label="코인 정원"></a><label class="profile"><span class="sr">내 프로필</span><select id="profile"><option value="rabbit">토끼 친구</option><option value="bear">곰 친구</option></select></label><button type="button" id="student-name" class="soft status-trigger" aria-haspopup="dialog" aria-controls="learning-status">나의 학습현황</button><button type="button" id="student-logout" class="soft" hidden>로그아웃</button></div>
 </div></header>
 <template id="pages-login">
 <section class="hero-login" aria-labelledby="home-login-title">
@@ -34,5 +34,12 @@
 </section>
 </template>
 <main id="app" tabindex="-1"></main>
+<dialog id="learning-status" aria-labelledby="learning-status-title">
+  <div class="status-heading">
+    <h2 id="learning-status-title">나의 학습현황</h2>
+    <button type="button" class="soft" id="close-learning-status" autofocus>닫기</button>
+  </div>
+  <div id="learning-status-summary"></div>
+</dialog>
 <footer>우리말 꽃길 <span aria-hidden="true">✿</span> <span id="storage-description">학습 기록은 이 브라우저에 저장돼요.</span> <a class="photo-source-link" href="photo-credits.html">어휘 사진 출처</a></footer>
 </body></html>
