@@ -366,7 +366,7 @@ function learn(p) {
   return `
     <div class="lesson-heading"><strong>${lessonId}차시 · ${lesson.title}</strong> <span>${scheduledDate(lessonId)}</span></div>
     <ol class="steps" aria-label="학습 단계">${steps.map((name,i)=>`<li><button type="button" data-action="step-${i}" ${i>available?'disabled':''} ${step===i?'aria-current="step"':''}><span>${p.done.includes(i)?'✓':i+1}</span>${name}</button></li>`).join('')}</ol>
-    ${step===0 ? `<p class="word-stage-instruction">${descriptions[step]}</p>` : pageTitle(steps[step],descriptions[step])}
+    <p class="stage-instruction">${descriptions[step]}</p>
     <p id="lesson-flow" class="lesson-flow" role="status"></p>
     ${content}
     <button type="button" class="primary lesson-summary" data-action="lesson-summary" hidden>학습 완료 보기 ✿</button>`;
