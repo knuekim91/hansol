@@ -413,3 +413,18 @@ const firstLessonWordPhotos = {
     "height": 480
   }
 };
+
+const secondLessonWordPhotos = {
+  "한꺼번에": {
+    "src": "photos/02-07.webp",
+    "alt": "두 손으로 고구마 세 개를 동시에 들어 올려요.",
+    "width": 480,
+    "height": 640
+  },
+  "나누다": {
+    "src": "photos/02-08.webp",
+    "alt": "고구마 조각을 두 접시에 세 개씩 담았어요.",
+    "width": 480,
+    "height": 640
+  }
+};

@@ -179,8 +179,8 @@ function photoFigure(photo) {
 }
 
 function wordCard(word,i) {
-  const photo=currentLesson().quizzes[0][i]?.photo ||
-    (lessonId===1 ? firstLessonWordPhotos[word[0]] : null);
+  const extraPhotos=[firstLessonWordPhotos,secondLessonWordPhotos][lessonId-1];
+  const photo=currentLesson().quizzes[0][i]?.photo || extraPhotos?.[word[0]];
   return `<article class="word-card">${photoFigure(photo)}<div class="word-body">
     <h2>${word[0]}</h2><p>${word[1]}</p><p class="example">${word[2]}</p>${button('♪ 낱말과 예문 듣기','word-'+i)}</div></article>`;
 }
