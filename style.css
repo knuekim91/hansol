@@ -402,3 +402,5 @@ html:has(.steps) { scroll-padding-top: 90px; }
 
 .steps [data-next-step]:enabled { border-color: #338366; }
 .steps [data-next-step] span { background: #e7f8f0; }
+
+.word-stage-instruction { color: #553181; background: #efe3fa; border-radius: 12px; padding: 10px 14px; margin: 12px 0 8px; font-weight: 750; }
