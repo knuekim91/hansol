@@ -166,4 +166,26 @@ audio { max-width: 100%; margin: 6px 0; }
 }
 @media (max-width: 360px) { .word-grid { grid-template-columns: 1fr; } }
 
-.pages-login { width: min(1160px, 94%); margin: 14px auto 0; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; border-radius: 14px; background: var(--lavender); }
+
+.hero-with-login { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr) minmax(225px,.8fr); }
+.hero-with-login .hero-copy { padding-left: clamp(24px,4vw,52px); }
+.hero-with-login h1 { font-size: clamp(2.25rem,4.6vw,4.1rem); }
+.hero-with-login .art { width: 100%; margin: 0; }
+.hero-login { margin: 22px 22px 22px 0; padding: 20px; border: 1px solid var(--edge); border-radius: 20px; background: #fff; }
+.hero-login h2 { font-size: 1.16rem; margin-bottom: 12px; }
+.hero-login .write { width: 100%; }
+.hero-login input { width: 100%; min-width: 0; }
+.hero-login .primary { width: 100%; }
+.hero-login .login-message { color: #853952; margin-bottom: 12px; font-size: .9rem; }
+@media (max-width: 880px) {
+  .hero-with-login { grid-template-columns: minmax(0,1fr) minmax(220px,.85fr); }
+  .hero-with-login .hero-copy { grid-area: 1 / 1; align-self: end; padding-bottom: 0; }
+  .hero-with-login .art { grid-area: 2 / 1; max-width: 320px; justify-self: center; }
+  .hero-login { grid-area: 1 / 2 / 3; }
+}
+@media (max-width: 570px) {
+  .hero-with-login { grid-template-columns: minmax(0,1fr); }
+  .hero-with-login .hero-copy { grid-area: auto; }
+  .hero-with-login .art { grid-area: auto; margin-top: -12px; }
+  .hero-login { grid-area: auto; margin: 0 18px 20px; }
+}
