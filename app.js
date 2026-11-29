@@ -305,6 +305,16 @@ function answerLocked(q, answer) {
   return Boolean(answer && (q.options || answer.correct));
 }
 
+function writtenHint(q) {
+  const initials='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  const clue=Array.from(q.answer.normalize('NFC'),letter=>{
+    const code=letter.codePointAt(0);
+    return code>=0xac00 && code<=0xd7a3 ? initials[Math.floor((code-0xac00)/588)] : letter;
+  }).join('');
+  const example=q.hint.includes(q.answer) ? q.hint.replaceAll(q.answer,'____') : '';
+  return `<p id="hint-${q.id}" class="written-hint" hidden><strong>초성</strong> ${clue}${example?`<br><strong>예문</strong> ${example}`:''}</p>`;
+}
+
 function quiz(q, index, record, reviewing=false) {
   const answer = !reviewing && record.answers[q.id];
   const locked=answerLocked(q,answer);
@@ -315,7 +325,9 @@ function quiz(q, index, record, reviewing=false) {
     ${photoFigure(q.photo)}
     <div class="question-actions">${q.options ? `<fieldset><legend class="sr">알맞은 답 고르기</legend>${q.options.map((option,i)=>`<label class="option"><input type="radio" name="answer" value="${i}" ${answer?.value===option?'checked':''} ${locked?'disabled':''}><span>${option}</span></label>`).join('')}</fieldset>` :
     `<label class="write">답으로 쓸 낱말 <input name="answer" type="text" maxlength="24" autocomplete="off" spellcheck="false" ${locked?'disabled':''}></label>`}
-    <button class="${vocabulary?"primary":"soft"}" type="submit" ${locked?'disabled':''}>정답 확인</button></div>
+    <button class="${vocabulary?"primary":"soft"}" type="submit" ${locked?'disabled':''}>정답 확인</button>
+    ${q.options?'':`<button type="button" class="soft" data-hint-toggle aria-expanded="false" aria-controls="hint-${q.id}">힌트 보기</button>`}</div>
+    ${q.options?'':writtenHint(q)}
     <div class="feedback ${answer?(answer.correct?'good':'retry'):''}" role="status">${answer?feedback(q,answer.correct):''}</div></form>`;
 }
 
@@ -617,6 +629,14 @@ app.addEventListener('submit',event=>{
 });
 
 app.addEventListener('click',event=>{
+  const hintButton=event.target.closest('[data-hint-toggle]');
+  if(hintButton) {
+    const hint=document.getElementById(hintButton.getAttribute('aria-controls'));
+    hint.hidden=!hint.hidden;
+    hintButton.setAttribute('aria-expanded',String(!hint.hidden));
+    hintButton.textContent=hint.hidden?'힌트 보기':'힌트 닫기';
+    return;
+  }
   const block=event.target.closest('[data-open-block]');
   if(block && !block.disabled) { selectBlock(block); markWordOpened(block); return; }
   const move=event.target.closest('[data-block-move]');
