@@ -301,16 +301,21 @@ function passageText(item) {
   return `<div class="passage-meta"><span class="genre-tag">${item.genre}</span><span>${item.passage.length}문장</span></div><h2>${item.passageTitle}</h2><div class="passage-lines">${item.passage.map(line=>'<p>'+line+'</p>').join('')}</div>`;
 }
 
+function answerLocked(q, answer) {
+  return Boolean(answer && (q.options || answer.correct));
+}
+
 function quiz(q, index, record, reviewing=false) {
   const answer = !reviewing && record.answers[q.id];
+  const locked=answerLocked(q,answer);
   const vocabulary=q.id.startsWith("v");
   return `<form class="question panel${vocabulary?" vocab-question":""}" data-question="${q.id}" data-review="${reviewing}" novalidate>
     <h3>${index+1}. ${q.instruction || q.prompt}</h3>
     ${q.instruction?'<p class="spelling-clue">'+q.prompt+'</p>':''}
     ${photoFigure(q.photo)}
-    <div class="question-actions">${q.options ? `<fieldset><legend class="sr">알맞은 답 고르기</legend>${q.options.map((option,i)=>`<label class="option"><input type="radio" name="answer" value="${i}" ${answer?.value===option?'checked':''} ${answer?'disabled':''}><span>${option}</span></label>`).join('')}</fieldset>` :
-    `<label class="write">답으로 쓸 낱말 <input name="answer" type="text" maxlength="24" autocomplete="off" spellcheck="false" ${answer?'disabled':''}></label>`}
-    <button class="${vocabulary?"primary":"soft"}" type="submit" ${answer?'disabled':''}>정답 확인</button></div>
+    <div class="question-actions">${q.options ? `<fieldset><legend class="sr">알맞은 답 고르기</legend>${q.options.map((option,i)=>`<label class="option"><input type="radio" name="answer" value="${i}" ${answer?.value===option?'checked':''} ${locked?'disabled':''}><span>${option}</span></label>`).join('')}</fieldset>` :
+    `<label class="write">답으로 쓸 낱말 <input name="answer" type="text" maxlength="24" autocomplete="off" spellcheck="false" ${locked?'disabled':''}></label>`}
+    <button class="${vocabulary?"primary":"soft"}" type="submit" ${locked?'disabled':''}>정답 확인</button></div>
     <div class="feedback ${answer?(answer.correct?'good':'retry'):''}" role="status">${answer?feedback(q,answer.correct):''}</div></form>`;
 }
 
@@ -326,7 +331,7 @@ function celebrateWord() {
 
 function feedback(q, correct) {
   if(q.instruction) {
-    return `<strong class="answer-result">${correct?'맞았어요!':'틀렸어요.'}</strong><span class="answer-example"><b>예시</b> ${q.hint}</span>`;
+    return `<strong class="answer-result">${correct?'맞았어요!':'틀렸어요.'}</strong><span class="answer-example"><b>예시</b> ${q.hint}</span>${!correct && !q.options?'<span class="answer-example">예시를 보고 다시 써 보세요.</span>':''}`;
   }
   return correct ? '맞았어요! '+q.hint : '정답은 ‘'+q.answer+'’이에요. '+q.hint+' 오답 복습에 담았어요.';
 }
@@ -577,7 +582,7 @@ app.addEventListener('submit',event=>{
   event.preventDefault();
   const q=currentLesson().quizzes.flat().find(item=>item.id===form.dataset.question);
   const reviewing=form.dataset.review==='true';
-  if(!reviewing && progress().answers[q.id]) return;
+  if(!reviewing && answerLocked(q,progress().answers[q.id])) return;
   const raw=new FormData(form).get('answer')?.trim();
   const status=form.querySelector('.feedback');
   if(!raw) { status.textContent=q.options?'답을 하나 골라 주세요.':'답으로 쓸 낱말을 써 주세요.'; return; }
@@ -590,7 +595,7 @@ app.addEventListener('submit',event=>{
     if(!reviewing && currentLesson().quizzes[step-1].every(item=>p.answers[item.id])) completeStep(p);
   });
   if(reviewing && correct) reviewResolved.add(q.id);
-  if(!reviewing || correct) Array.from(form.elements).forEach(field=>field.disabled=true);
+  if(correct || (!reviewing && q.options)) Array.from(form.elements).forEach(field=>field.disabled=true);
   status.className='feedback '+(correct?'good feedback-pop':'retry');
   status.innerHTML=feedback(q,correct);
   if(!reviewing || correct) {
@@ -602,7 +607,13 @@ app.addEventListener('submit',event=>{
   }
   if(!reviewing) refreshLessonFlow(saved);
   if(correct && q.id.startsWith('v')) celebrateWord();
-  if(!correct && reviewing) form.querySelector('input:checked, input[type=text]')?.focus();
+  if(!correct && !q.options) {
+    const input=form.querySelector('input[type=text]');
+    input.focus({preventScroll:true});
+    input.select();
+  } else if(!correct && reviewing) {
+    form.querySelector('input:checked')?.focus();
+  }
 });
 
 app.addEventListener('click',event=>{
