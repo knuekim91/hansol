@@ -188,13 +188,24 @@ function passageText(item) {
 
 function quiz(q, index, record, reviewing=false) {
   const answer = !reviewing && record.answers[q.id];
-  return `<form class="question panel" data-question="${q.id}" data-review="${reviewing}" novalidate>
+  const vocabulary=q.id.startsWith("v");
+  return `<form class="question panel${vocabulary?" vocab-question":""}" data-question="${q.id}" data-review="${reviewing}" novalidate>
     <h3>${index+1}. ${q.prompt}</h3>
     ${q.photo ? `<figure class="question-photo"><img src="${q.photo.src}" alt="${escapeAttribute(q.photo.alt)}" width="${q.photo.width}" height="${q.photo.height}" loading="lazy" decoding="async"><figcaption aria-hidden="true">${q.photo.alt}</figcaption></figure>` : ''}
-    ${q.options ? `<fieldset><legend class="sr">알맞은 답 고르기</legend>${q.options.map((option,i)=>`<label class="option"><input type="radio" name="answer" value="${i}" ${answer?.value===option?'checked':''} ${answer?'disabled':''}><span>${option}</span></label>`).join('')}</fieldset>` :
+    <div class="question-actions">${q.options ? `<fieldset><legend class="sr">알맞은 답 고르기</legend>${q.options.map((option,i)=>`<label class="option"><input type="radio" name="answer" value="${i}" ${answer?.value===option?'checked':''} ${answer?'disabled':''}><span>${option}</span></label>`).join('')}</fieldset>` :
     `<label class="write">답으로 쓸 낱말 <input name="answer" type="text" maxlength="24" autocomplete="off" spellcheck="false" ${answer?'disabled':''}></label>`}
-    <button class="soft" type="submit" ${answer?'disabled':''}>정답 확인</button>
+    <button class="${vocabulary?"primary":"soft"}" type="submit" ${answer?'disabled':''}>정답 확인</button></div>
     <p class="feedback ${answer?(answer.correct?'good':'retry'):''}" role="status">${answer?feedback(q,answer.correct):''}</p></form>`;
+}
+
+function celebrateWord() {
+  document.querySelector('.word-celebration')?.remove();
+  const effect=document.createElement('div');
+  effect.className='word-celebration';
+  effect.setAttribute('aria-hidden','true');
+  effect.innerHTML='<div class="word-celebration-burst"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><strong>정답이에요!</strong>';
+  document.body.append(effect);
+  setTimeout(()=>effect.remove(),1450);
 }
 
 function feedback(q, correct) {
@@ -225,7 +236,7 @@ function learn(p) {
   if(step===steps.length) return `<section class="panel celebration"><div class="flower-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>${picture('garden')}<h1>${lessonId}차시를 마쳤어요!</h1><p>‘${lesson.title}’의 네 가지 활동을 마쳤어요.</p><p class="tag">분홍 꽃 1송이 · 20 코인</p><div class="controls"><a class="primary" href="#garden">꽃 정원 보기 →</a><a class="soft" href="${lessonLink('review',lessonId)}">오답 복습</a>${lessonId<lessons.length && lessonOpen(lessonId+1)?'<a class="soft" href="'+lessonLink('learn',lessonId+1)+'">다음 차시 →</a>':''}</div></section>`;
   const descriptions = [
     '그림을 보고 낱말의 뜻과 예문을 익혀요.',
-    '사진을 살피거나 뜻을 읽고 알맞은 낱말을 골라요.',
+    '사진과 뜻을 보고 알맞은 낱말을 골라보세요.',
     '낱말을 바르게 고르고, 직접 써 봐요.',
     '글을 소리 내어 읽어 보고 세 가지 질문에 답해요.'
   ];
@@ -458,6 +469,7 @@ app.addEventListener('submit',event=>{
   if(!reviewing || correct) Array.from(form.elements).forEach(field=>field.disabled=true);
   status.className='feedback '+(correct?'good feedback-pop':'retry');
   status.textContent=feedback(q,correct);
+  if(correct && q.id.startsWith('v')) celebrateWord();
   if(!correct && reviewing) form.querySelector('input:checked, input[type=text]')?.focus();
 });
 

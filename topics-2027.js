@@ -338,7 +338,7 @@ units.push(
 글쓴이가 가족과 쉬운 약속 하나부터 정하자고 한 까닭은 무엇인가요?|반복할 수 있는 작은 행동이 습관이 되기 쉬워서|한 번 약속하면 더는 실천할 필요가 없어서|환경을 지키려면 모든 가족이 같은 물건만 써야 해서|마지막 세 문장에서 약속과 습관의 관계를 찾아요.`],
 );
 
-const steps = ['그림 낱말','그림 어휘 놀이터','맞춤법과 쓰기','읽고 생각하기'];
+const steps = ['그림 낱말','낱말 맞추기','맞춤법과 쓰기','읽고 생각하기'];
 const weekThemes = ['마을과 도시', '우리 생활과 이동', '자연과 우리 몸', '사람과 전통, 환경'];
 
 function make2027Lesson([title, genre, wordsText, passageText, readingText], index) {
@@ -350,7 +350,7 @@ function make2027Lesson([title, genre, wordsText, passageText, readingText], ind
     const wordIndex=i;
     const [term,meaning,example]=words[wordIndex];
     return {
-      id:'v'+(i+1), photo, prompt:(photo?'사진과 뜻을 보고':'다음 뜻을 읽고')+' 알맞은 낱말을 골라요. '+meaning,
+      id:'v'+(i+1), photo, prompt:meaning,
       options:positions([term,words[(wordIndex+1)%8][0],words[(wordIndex+3)%8][0]],(index+i)%3),
       answer:term, hint:example
     };
