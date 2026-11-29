@@ -19,17 +19,6 @@ function mountTeacherPanel(existing) {
   layout.className='teacher-layout';
   main.before(layout);
   layout.append(main,panel);
-  const studentsButton=document.createElement('button');
-  studentsButton.type='button';
-  studentsButton.className='soft teacher-jump';
-  studentsButton.textContent='담당 학생';
-  logout.before(studentsButton);
-  panel.tabIndex=-1;
-  studentsButton.addEventListener('click',()=>{
-    panel.scrollIntoView({block:'start'});
-    panel.focus({preventScroll:true});
-  });
-
   async function showStudents() {
     const response = await pagesSession.request('/api/students');
     if(response.status===401 || response.status===403) { pagesSession.forget(); location.replace(logoutHome); return; }
