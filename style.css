@@ -387,13 +387,18 @@ html:has(.steps) { scroll-padding-top: 90px; }
   margin: -8px 0 14px; padding: 8px 12px; width: fit-content; border-radius: 10px;
   background: #efe9fb; color: #55367d; font-size: .88rem; font-weight: 750;
 }
-.steps [data-next-step] { border-color: #8060b3; box-shadow: inset 0 -3px 0 #ad93d5; }
+
 .item-block:disabled { background: #f5f0f5; border-color: #e5dce9; color: #675a71; }
 .lesson-summary { margin: 8px 0 22px; }
 
+.steps [data-next-step]:enabled,
 [data-correct-next]:enabled {
   background: #bdebd9;
   color: #154d3a;
   box-shadow: 0 3px 0 #338366;
 }
+.steps [data-next-step]:enabled:hover,
 [data-correct-next]:enabled:hover { background: #a5dfc9; }
+
+.steps [data-next-step]:enabled { border-color: #338366; }
+.steps [data-next-step] span { background: #e7f8f0; }
