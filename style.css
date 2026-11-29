@@ -189,3 +189,23 @@ audio { max-width: 100%; margin: 6px 0; }
   .hero-with-login .art { grid-area: auto; margin-top: -12px; }
   .hero-login { grid-area: auto; margin: 0 18px 20px; }
 }
+
+.school-label { flex-wrap: wrap; column-gap: 10px; row-gap: 7px; }
+.year-badge {
+  display: inline-block;
+  transform: rotate(-7deg);
+  border-radius: 8px;
+  padding: 2px 8px;
+  background: #7448a0;
+  color: #fff;
+  white-space: nowrap;
+}
+.year-badge strong { font-size: 1.12em; font-weight: 900; }
+@media (prefers-reduced-motion: no-preference) {
+  .year-badge { animation: year-pop 450ms cubic-bezier(.22,.8,.4,1) both; }
+  @keyframes year-pop {
+    from { opacity: .3; transform: rotate(-12deg) scale(.88); }
+    65% { opacity: 1; transform: rotate(-4deg) scale(1.08); }
+    to { opacity: 1; transform: rotate(-7deg) scale(1); }
+  }
+}

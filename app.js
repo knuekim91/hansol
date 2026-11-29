@@ -122,7 +122,7 @@ function home() {
   return `
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow"><span>✿</span> 한솔초등학교 3학년 한국어 문해력</p>
+        <p class="eyebrow school-label"><span class="year-badge"><strong>2027</strong>년</span> <span>한솔초등학교 3학년 한국어 문해력</span></p>
         <h1>매일 15분,<br><em>우리말 꽃길</em></h1>
         <p class="intro">그림을 보고, 소리 내어 읽고,<br>새로 배운 낱말로 나만의 꽃을 피워요.</p>
         ${next?`<a class="primary" href="${lessonLink('learn',next)}">${next}차시 ${p.finished ? '다시 보기' : p.done.length || Object.keys(p.answers).length ? '이어서 하기' : '학습 시작'} <span aria-hidden="true">→</span></a>`:'<a class="primary" href="#map">학습 일정 보기 →</a>'}
