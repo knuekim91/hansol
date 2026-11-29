@@ -364,7 +364,7 @@ function learn(p) {
     (step===lastStep ? `<article class="panel passage">${passageText(lesson)}${button('♪ 글 전체 듣기','passage')}${readingRecorder()}</article>` : '')+
     questionBlocks(lesson.quizzes[step-1],p);
   return `
-    <div class="breadcrumbs"><a href="#map">학습 지도</a> <span aria-hidden="true">›</span> ${lessonId}차시 · ${lesson.title} · ${scheduledDate(lessonId)}</div>
+    <div class="lesson-heading"><strong>${lessonId}차시 · ${lesson.title}</strong> <span>${scheduledDate(lessonId)}</span></div>
     <ol class="steps" aria-label="학습 단계">${steps.map((name,i)=>`<li><button type="button" data-action="step-${i}" ${i>available?'disabled':''} ${step===i?'aria-current="step"':''}><span>${p.done.includes(i)?'✓':i+1}</span>${name}</button></li>`).join('')}</ol>
     ${pageTitle(steps[step],descriptions[step])}
     <p id="lesson-flow" class="lesson-flow" role="status"></p>
