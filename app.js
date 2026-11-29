@@ -162,6 +162,51 @@ function wordCard(word,i) {
     <h2>${word[0]}</h2><p>${word[1]}</p><p class="example">${word[2]}</p>${button('♪ 낱말과 예문 듣기','word-'+i)}</div></article>`;
 }
 
+function itemBlocks(items, kind) {
+  const chosen=items.findIndex(item=>!item.status);
+  const selected=chosen<0 ? 0 : chosen;
+  return `<section class="item-deck item-deck-${kind}" aria-label="${kind==='word'?'낱말 목록':'문제 목록'}">
+    <div class="item-blocks">${items.map((item,i)=>`
+      <button type="button" class="item-block" data-open-block="${i}" aria-pressed="${i===selected}" aria-controls="block-panel-${i}" ${item.status?'data-result="'+item.status+'"':''}>
+        <span class="block-label">${item.label}</span>${kind==='question'?'<span class="block-status">'+(item.status || '풀어 보기')+'</span>':''}
+      </button>`).join('')}</div>
+    ${items.map((item,i)=>`<div class="item-panel" id="block-panel-${i}" data-block-panel="${i}" tabindex="-1" ${i===selected?'':'hidden'}>${item.content}</div>`).join('')}
+    <div class="item-deck-nav">
+      <button class="soft" type="button" data-block-move="-1" ${selected===0?'disabled':''}>← 이전 ${kind==='word'?'낱말':'문제'}</button>
+      <span class="item-counter" aria-live="polite">${selected+1} / ${items.length}</span>
+      <button class="soft" type="button" data-block-move="1" ${selected===items.length-1?'disabled':''}>다음 ${kind==='word'?'낱말':'문제'} →</button>
+    </div>
+  </section>`;
+}
+
+function wordBlocks(words) {
+  return itemBlocks(words.map((word,i)=>({label:word[0],content:wordCard(word,i)})),'word');
+}
+
+function questionBlocks(questions, record, reviewing=false) {
+  return itemBlocks(questions.map((q,i)=>{
+    const answer=record.answers[q.id];
+    const resolved=reviewing && reviewResolved.has(q.id);
+    const status=reviewing ? (resolved?'복습 완료':'') : answer ? (answer.correct?'정답':'오답') : '';
+    return {label:(i+1)+'번',status,content:resolved
+      ? '<div class="panel resolved"><h3>'+(i+1)+'. '+q.prompt+'</h3><p class="good">복습 완료 ✓</p></div>'
+      : quiz(q,i,record,reviewing)};
+  }),'question');
+}
+
+function selectBlock(control) {
+  const deck=control.closest('.item-deck');
+  const index=Number(control.dataset.openBlock);
+  const tabs=[...deck.querySelectorAll('[data-open-block]')];
+  tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab===control)));
+  const panels=[...deck.querySelectorAll('[data-block-panel]')];
+  panels.forEach((panel,i)=>{panel.hidden=i!==index;});
+  deck.querySelector('.item-counter').textContent=(index+1)+' / '+panels.length;
+  deck.querySelector('[data-block-move="-1"]').disabled=index===0;
+  deck.querySelector('[data-block-move="1"]').disabled=index===panels.length-1;
+  return panels[index];
+}
+
 function garden() {
   const count=completedCount();
   const milestones=lessons.map((item,i)=>progress(i+1).finished?'<li>✿ '+(i+1)+'차시 · '+item.title+'</li>':'').join('');
@@ -179,7 +224,7 @@ function lessonPicker(screen) {
 function dictionary() {
   const item=currentLesson();
   return pageTitle('낱말 사전','차시마다 새로 배운 낱말 여덟 개를 다시 만나요.')+
-    lessonPicker('dictionary')+'<div class="word-grid">'+item.words.map(wordCard).join('')+'</div>';
+    lessonPicker('dictionary')+wordBlocks(item.words);
 }
 
 function passageText(item) {
@@ -217,8 +262,7 @@ function review(p) {
   const items = item.quizzes.flat().filter(q=>p.mistakes[q.id] || reviewResolved.has(q.id));
   return pageTitle('오답 복습','어려웠던 문제를 다시 풀어 봐요. 맞히면 오답 목록에서 빠져요.') +
     lessonPicker('review') + (items.some(q=>q.id.startsWith('r'))?'<details class="panel passage"><summary>독해 지문 다시 보기</summary>'+passageText(item)+'</details>':'') +
-    (items.length ? items.map((q,i)=>reviewResolved.has(q.id)?
-      '<div class="panel resolved"><h3>'+(i+1)+'. '+q.prompt+'</h3><p class="good">복습 완료 ✓</p></div>':quiz(q,i,p,true)).join('') :
+    (items.length ? questionBlocks(items,p,true) :
       '<div class="panel empty"><h2>복습할 문제가 없어요</h2><p>학습 중 틀린 문제가 여기에 모여요.</p><a class="primary" href="'+lessonLink('learn',lessonId)+'">이 차시로 가기 →</a></div>');
 }
 
@@ -242,9 +286,9 @@ function learn(p) {
   ];
   const lastStep = steps.length-1;
   const available = Math.min(p.done.length,lastStep);
-  const content = step===0 ? '<div class="word-grid">'+lesson.words.map(wordCard).join('')+'</div>' :
+  const content = step===0 ? wordBlocks(lesson.words) :
     (step===lastStep ? `<article class="panel passage">${passageText(lesson)}${button('♪ 글 전체 듣기','passage')}${readingRecorder()}</article>` : '')+
-    lesson.quizzes[step-1].map((q,i)=>quiz(q,i,p)).join('');
+    questionBlocks(lesson.quizzes[step-1],p);
   return `
     <div class="breadcrumbs"><a href="#map">학습 지도</a> <span aria-hidden="true">›</span> ${lessonId}차시 · ${lesson.title} · ${scheduledDate(lessonId)}</div>
     <ol class="steps" aria-label="학습 단계">${steps.map((name,i)=>`<li><button type="button" data-action="step-${i}" ${i>available?'disabled':''} ${step===i?'aria-current="step"':''}><span>${p.done.includes(i)?'✓':i+1}</span>${name}</button></li>`).join('')}</ol>
@@ -469,11 +513,28 @@ app.addEventListener('submit',event=>{
   if(!reviewing || correct) Array.from(form.elements).forEach(field=>field.disabled=true);
   status.className='feedback '+(correct?'good feedback-pop':'retry');
   status.textContent=feedback(q,correct);
+  if(!reviewing || correct) {
+    const item=form.closest('[data-block-panel]');
+    const control=item.closest('.item-deck').querySelector('[aria-controls="'+item.id+'"]');
+    control.dataset.result=reviewing?'복습 완료':correct?'정답':'오답';
+    control.querySelector('.block-status').textContent=control.dataset.result;
+  }
   if(correct && q.id.startsWith('v')) celebrateWord();
   if(!correct && reviewing) form.querySelector('input:checked, input[type=text]')?.focus();
 });
 
 app.addEventListener('click',event=>{
+  const block=event.target.closest('[data-open-block]');
+  if(block) { selectBlock(block); return; }
+  const move=event.target.closest('[data-block-move]');
+  if(move) {
+    const deck=move.closest('.item-deck');
+    const index=Number(deck.querySelector('[aria-pressed="true"]').dataset.openBlock)+Number(move.dataset.blockMove);
+    const panel=selectBlock(deck.querySelector('[data-open-block="'+index+'"]'));
+    panel.focus({preventScroll:true});
+    panel.scrollIntoView({block:'start'});
+    return;
+  }
   const action=event.target.closest('[data-action]')?.dataset.action;
   if(!action) return;
   if(action==='submit-recording') { submitRecording(); return; }
@@ -500,7 +561,10 @@ app.addEventListener('click',event=>{
     if(step>=1 && !lesson.quizzes[step-1].every(q=>p.answers[q.id])) {
       document.querySelector('#advance-note').textContent='아직 답을 확인하지 않은 문제가 있어요.';
       const remaining=lesson.quizzes[step-1].find(q=>!p.answers[q.id]);
-      app.querySelector('[data-question="'+remaining.id+'"] input')?.focus();
+      const form=app.querySelector('[data-question="'+remaining.id+'"]');
+      const panel=form.closest('[data-block-panel]');
+      selectBlock(app.querySelector('[aria-controls="'+panel.id+'"]'));
+      form.querySelector('input')?.focus();
       return;
     }
     update(saved=>{

@@ -326,3 +326,31 @@ html:has(.steps) { scroll-padding-top: 90px; }
   .steps button { font-size: .86rem; }
   html:has(.steps) { scroll-padding-top: 116px; }
 }
+
+.item-deck { max-width: 860px; margin: 0 0 18px; }
+.item-blocks { display: grid; grid-template-columns: repeat(auto-fit,minmax(107px,1fr)); gap: 9px; margin-bottom: 14px; }
+.item-block {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  align-items: flex-start; min-height: 57px; padding: 7px 12px; text-align: left;
+  border: 1px solid #dac7ec; border-bottom-width: 3px; border-radius: 13px;
+  background: #f8f0ff; color: #4a2e67; font: inherit; font-weight: 800;
+}
+.item-block:hover { background: #efe0ff; }
+.item-block[aria-pressed="true"] { background: #6e479d; border-color: #523173; color: #fff; }
+.item-block[data-result="정답"]:not([aria-pressed="true"]),.item-block[data-result="복습 완료"]:not([aria-pressed="true"]) { background: #e4f7ef; border-color: #b7dfcd; color: #23624b; }
+.item-block[data-result="오답"]:not([aria-pressed="true"]) { background: #fff0e3; border-color: #e7c9a4; color: #754b26; }
+.block-status { font-size: .73rem; font-weight: 700; }
+.item-panel { min-width: 0; }
+.item-panel:focus { outline: none; }
+.item-panel .question { margin: 0; }
+.item-panel .word-card { display: grid; grid-template-columns: minmax(125px,36%) minmax(0,1fr); }
+.item-panel .word-card .art { width: 100%; max-width: 320px; margin: auto; }
+.item-deck-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.item-deck-nav .soft { padding: 7px 12px; min-height: 44px; }
+.item-counter { font-size: .85rem; color: var(--muted); font-weight: 800; }
+@media (max-width: 500px) {
+  .item-blocks { grid-template-columns: repeat(auto-fit,minmax(85px,1fr)); gap: 6px; }
+  .item-block { padding-inline: 8px; }
+  .item-panel .word-card { grid-template-columns: minmax(0,1fr); }
+  .item-panel .word-card .art { max-width: 230px; }
+}
