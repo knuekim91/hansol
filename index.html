@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; media-src 'self' blob:; base-uri 'none'; form-action 'self' https://group-toner-modified-tech.trycloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://group-toner-modified-tech.trycloudflare.com; img-src 'self' data:; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="flower-api" content="https://group-toner-modified-tech.trycloudflare.com/">
 <title>매일 15분, 우리말 꽃길</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="topics-2027.js"></script>
 <script defer src="schedule.js"></script>
 <script defer src="art.js"></script>
+<script defer src="pages-api.js"></script>
 <script defer src="app.js"></script>
 <script defer src="teacher-panel.js"></script>
 <script defer src="pages-link.js"></script>
@@ -22,7 +24,7 @@
 <template id="pages-login">
 <section class="hero-login" aria-labelledby="home-login-title">
   <h2 id="home-login-title">학생·담임 로그인</h2>
-  <form method="post" action="https://group-toner-modified-tech.trycloudflare.com/pages-login">
+  <form method="post">
     <label class="write">실명 <input name="id" autocomplete="username" maxlength="40" required></label>
     <label class="write">비밀번호 <input type="password" name="password" autocomplete="current-password" maxlength="80" required></label>
     <p class="login-message" role="status" hidden></p>

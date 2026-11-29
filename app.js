@@ -16,8 +16,8 @@ let recordingURL = '';
 let recordingPending = false;
 let recordingTimer;
 let narration;
-const accountMode = location.pathname==='/student';
-const logoutHome = location.hostname.endsWith('.trycloudflare.com') ? 'https://knuekim91.github.io/hansol/' : '/';
+let accountMode = location.pathname==='/student';
+const logoutHome = pagesSession.active || location.hostname.endsWith('.trycloudflare.com') ? 'https://knuekim91.github.io/hansol/' : '/';
 let accountProgress = null;
 let recordingBlob = null;
 let submitting = false;
@@ -25,7 +25,7 @@ let submitted = false;
 let saving = Promise.resolve();
 
 async function accountPost(path, body, type='application/json') {
-  const response = await fetch(path,{method:'POST',headers:{'Content-Type':type,'X-Flower-Pilot':'1'},body});
+  const response = await pagesSession.request(path,{method:'POST',headers:{'Content-Type':type,'X-Flower-Pilot':'1'},body});
   if(!response.ok) throw new Error((await response.json()).error);
 }
 
@@ -516,9 +516,9 @@ window.addEventListener('hashchange',()=>{ if(!accountMode || accountProgress) n
 window.addEventListener('pagehide',cleanupAudio);
 window.addEventListener('pageshow',event=>{ if(event.persisted) accountMode ? location.reload() : render(); });
 
-async function openStudentAccount() {
-  const response=await fetch('/api/me');
-  const account=response.ok ? await response.json() : null;
+async function openStudentAccount(existing) {
+  const response=existing ? null : await pagesSession.request('/api/me');
+  const account=existing || (response.ok ? await response.json() : null);
   if(account?.role!=='student') { location.replace('/'); return; }
   accountProgress=account.progress;
   profileSelect.closest('label').hidden=true;
@@ -533,6 +533,7 @@ async function openStudentAccount() {
     try {
       await saving;
       await accountPost('/api/logout','{}');
+      pagesSession.forget();
       location.replace(logoutHome);
     } catch {
       notice('로그아웃하지 못했어요. 다시 눌러 주세요.');
@@ -542,6 +543,14 @@ async function openStudentAccount() {
   navigate();
 }
 
-if(accountMode) {
+if(pagesSession.active && pagesSession.signedIn) {
+  pagesSession.restore().then(account=>{
+    if(account?.role==='student') { accountMode=true; return openStudentAccount(account); }
+    navigate();
+    if(account?.role==='teacher') mountTeacherPanel(account);
+  }).catch(()=>{
+    app.textContent='로그인 상태를 확인하지 못했어요. 잠시 뒤 새로고침해 주세요.';
+  });
+} else if(accountMode) {
   openStudentAccount().catch(()=>{ app.textContent='계정 정보를 불러오지 못했어요. 로그인 화면에서 다시 열어 주세요.'; });
 } else navigate();

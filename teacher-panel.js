@@ -1,4 +1,5 @@
-if (location.pathname === '/classroom') {
+function mountTeacherPanel(existing) {
+  if(document.querySelector('.teacher-panel')) return;
   const main=document.querySelector('#app');
   const profile=document.querySelector('#profile').closest('label');
   profile.hidden=true;
@@ -29,8 +30,8 @@ if (location.pathname === '/classroom') {
   });
 
   async function showStudents() {
-    const response = await fetch('/api/students');
-    if(response.status===401 || response.status===403) { location.replace('/'); return; }
+    const response = await pagesSession.request('/api/students');
+    if(response.status===401 || response.status===403) { pagesSession.forget(); location.replace(logoutHome); return; }
     if(!response.ok) throw new Error('학습 기록을 불러오지 못했어요.');
     const records = await response.json();
     const content = records.map(student=>{
@@ -62,21 +63,47 @@ if (location.pathname === '/classroom') {
           const audio=document.createElement('audio');
           audio.controls=true;
           audio.preload='none';
-          audio.src='/api/recordings/'+encodeURIComponent(student.id)+'/'+number;
+          const path='/api/recordings/'+encodeURIComponent(student.id)+'/'+number;
           audio.setAttribute('aria-label',student.name+'의 '+number+'차시 녹음');
-          row.append(date,audio);
+          if(pagesSession.active) {
+            const play=document.createElement('button');
+            play.type='button';
+            play.className='soft';
+            play.textContent='녹음 듣기';
+            audio.hidden=true;
+            play.addEventListener('click',async()=>{
+              play.disabled=true;
+              try {
+                const response=await pagesSession.request(path);
+                if(!response.ok) throw new Error();
+                const objectURL=URL.createObjectURL(await response.blob());
+                if(!audio.isConnected) { URL.revokeObjectURL(objectURL); return; }
+                audio.src=objectURL;
+                audio.hidden=false;
+                play.hidden=true;
+                audio.play().catch(()=>{});
+              } catch {
+                play.textContent='녹음 다시 불러오기';
+              } finally { play.disabled=false; }
+            });
+            row.append(date,play,audio);
+          } else {
+            audio.src=path;
+            row.append(date,audio);
+          }
         }
         card.append(row);
       });
       return card;
     });
+    panel.querySelectorAll('audio[src^="blob:"]').forEach(audio=>{audio.pause();URL.revokeObjectURL(audio.src);});
     panel.querySelector('#students').replaceChildren(...content);
   }
 
   async function openClassroom() {
-    const response=await fetch('/api/me');
-    const account=response.ok ? await response.json() : null;
-    if(account?.role!=='teacher') { location.replace('/'); return; }
+    const response=existing ? null : await pagesSession.request('/api/me');
+    const account=existing || (response.ok ? await response.json() : null);
+    if(account?.role!=='teacher') { pagesSession.forget(); location.replace(logoutHome); return; }
     panel.querySelector('#class-heading').textContent='3학년 '+account.room+'반 담당 학생';
     panel.querySelector('#teacher-name').textContent=account.name+' 선생님';
     await showStudents();
@@ -89,9 +116,15 @@ if (location.pathname === '/classroom') {
     showStudents().catch(reportFailure);
   });
   logout.addEventListener('click',async()=>{
-    const response=await fetch('/api/logout',{method:'POST',headers:{'X-Flower-Pilot':'1','Content-Type':'application/json'},body:'{}'});
-    if(response.ok) location.replace(logoutHome);
-    else panel.querySelector('#teacher-status').textContent='로그아웃을 다시 시도해 주세요.';
+    try {
+      await accountPost('/api/logout','{}');
+      pagesSession.forget();
+      location.replace(logoutHome);
+    } catch {
+      panel.querySelector('#teacher-status').textContent='로그아웃을 다시 시도해 주세요.';
+    }
   });
   openClassroom().catch(reportFailure);
 }
+
+if(location.pathname==='/classroom') mountTeacherPanel();

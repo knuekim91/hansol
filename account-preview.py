@@ -37,6 +37,7 @@ COOKIE_SECURE = "; Secure" if EXTERNAL_ORIGIN else ""
 ATTEMPTS = {}
 ATTEMPTS_LOCK = Lock()
 MAX_AUDIO = 5 * 1024 * 1024
+PAGES_ORIGIN = "https://knuekim91.github.io"
 
 
 def allow_login(address):
@@ -166,6 +167,22 @@ def initialize():
 
 
 class Request(BaseHTTPRequestHandler):
+    def pages_api(self):
+        return (bool(EXTERNAL_ORIGIN) and self.headers.get("Origin") == PAGES_ORIGIN
+                and urlsplit(self.path).path.startswith("/api/"))
+
+    def do_OPTIONS(self):
+        if not self.pages_api():
+            self.json(403, {"error": "이 요청은 허용되지 않아요."})
+            return
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", PAGES_ORIGIN)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Flower-Pilot")
+        self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.end_headers()
+
     def reply(self, status, body=b"", mime="application/json; charset=utf-8", cookie=None):
         self.send_response(status)
         self.send_header("Content-Type", mime)
@@ -173,6 +190,9 @@ class Request(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
+        if self.pages_api():
+            self.send_header("Access-Control-Allow-Origin", PAGES_ORIGIN)
+            self.send_header("Vary", "Origin")
         if cookie:
             self.send_header("Set-Cookie", cookie)
         self.end_headers()
@@ -182,11 +202,19 @@ class Request(BaseHTTPRequestHandler):
         self.reply(status, json.dumps(value, ensure_ascii=False).encode(), cookie=cookie)
 
     def session(self, db):
-        cookie = SimpleCookie(self.headers.get("Cookie", ""))
-        entry = cookie.get("flower_pilot")
-        if not entry:
-            return None, ""
-        token = hashlib.sha256(entry.value.encode()).hexdigest()
+        if self.pages_api():
+            authorization = self.headers.get("Authorization", "")
+            match = re.fullmatch(r"Bearer ([A-Za-z0-9_-]{43})", authorization)
+            if not match:
+                return None, ""
+            secret = match[1]
+        else:
+            cookie = SimpleCookie(self.headers.get("Cookie", ""))
+            entry = cookie.get("flower_pilot")
+            if not entry:
+                return None, ""
+            secret = entry.value
+        token = hashlib.sha256(secret.encode()).hexdigest()
         account = db.execute("""
             SELECT a.* FROM accounts a JOIN sessions s ON s.account=a.id
             WHERE s.token=? AND s.expires>?
@@ -261,7 +289,7 @@ class Request(BaseHTTPRequestHandler):
         elif EXTERNAL_ORIGIN and path == "/index.html":
             self.json(404, {"error": "로그인 화면에서 시작해 주세요."})
             return
-        static = {"accounts.html", "accounts.js", "index.html", "app.js", "lesson.js", "lessons.js", "topics-2027.js", "teacher-panel.js", "pages-link.js", "schedule.js", "art.js", "style.css"}
+        static = {"accounts.html", "accounts.js", "index.html", "app.js", "lesson.js", "lessons.js", "topics-2027.js", "teacher-panel.js", "pages-link.js", "pages-api.js", "schedule.js", "art.js", "style.css"}
         name = path.lstrip("/")
         if name in static or re.fullmatch(r"audio/(?:word-[0-7]|passage)\.wav|audio/(?:[2-9]|1[0-6])/(?:word-[0-7]|passage)\.mp3|audio/2027/(?:[1-9]|1[0-6])/(?:word-[0-7]|passage)\.mp3", name):
             file = ROOT / name
@@ -274,7 +302,7 @@ class Request(BaseHTTPRequestHandler):
             self.json(404, {"error": "페이지를 찾을 수 없어요."})
 
     def do_POST(self):
-        if self.headers.get("Origin") != ORIGIN or self.headers.get("X-Flower-Pilot") != "1":
+        if (self.headers.get("Origin") != ORIGIN and not self.pages_api()) or self.headers.get("X-Flower-Pilot") != "1":
             self.json(403, {"error": "이 요청은 허용되지 않아요."})
             return
         path = urlsplit(self.path).path
@@ -317,6 +345,9 @@ class Request(BaseHTTPRequestHandler):
                 db.execute("INSERT INTO sessions VALUES (?,?,?)",
                            (hashlib.sha256(secret.encode()).hexdigest(), login, int(time.time()) + 14400))
                 db.commit()
+                if self.pages_api():
+                    self.json(200, {"role": row["role"], "token": secret})
+                    return
                 self.json(200, {"role": row["role"]},
                           f"flower_pilot={secret}; HttpOnly; SameSite=Strict; Path=/; Max-Age=14400{COOKIE_SECURE}")
             elif not account:
