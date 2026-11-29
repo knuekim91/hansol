@@ -17,6 +17,7 @@ let recordingPending = false;
 let recordingTimer;
 let narration;
 let accountMode = location.pathname==='/student';
+let teacherSignedIn = false;
 const logoutHome = pagesSession.active || location.hostname.endsWith('.trycloudflare.com') ? 'https://knuekim91.github.io/hansol/' : '/';
 let accountProgress = null;
 let recordingBlob = null;
@@ -117,6 +118,7 @@ function nextLesson(all=records()) {
 }
 
 function home() {
+  const canStart=!pagesSession.active || accountMode || teacherSignedIn;
   const next=nextLesson();
   const p=progress(next);
   return `
@@ -125,7 +127,7 @@ function home() {
         <p class="eyebrow school-label"><span class="year-badge"><strong>2027</strong>년</span> <span>한솔초등학교 3학년 한국어 문해력</span></p>
         <h1>매일 15분,<br><em>우리말 꽃길</em></h1>
         <p class="intro">그림을 보고, 소리 내어 읽고,<br>새로 배운 낱말로 나만의 꽃을 피워요.</p>
-        ${next?`<a class="primary" href="${lessonLink('learn',next)}">${next}차시 ${p.finished ? '다시 보기' : p.done.length || Object.keys(p.answers).length ? '이어서 하기' : '학습 시작'} <span aria-hidden="true">→</span></a>`:'<a class="primary" href="#map">학습 일정 보기 →</a>'}
+        ${!canStart?'':next?`<a class="primary" href="${lessonLink('learn',next)}">${next}차시 ${p.finished ? '다시 보기' : p.done.length || Object.keys(p.answers).length ? '이어서 하기' : '학습 시작'} <span aria-hidden="true">→</span></a>`:'<a class="primary" href="#map">학습 일정 보기 →</a>'}
         <p class="hero-meta">${next?`${next}차시 · ${lessons[next-1].title} <span>•</span> 15~20분`:`1차시는 ${scheduledDate(1)}에 열려요.`}</p>
       </div>
       ${picture('hero')}
@@ -182,12 +184,12 @@ function wordCard(word,i) {
     <h2>${word[0]}</h2><p>${word[1]}</p><p class="example">${word[2]}</p>${button('♪ 낱말과 예문 듣기','word-'+i)}</div></article>`;
 }
 
-function itemBlocks(items, kind) {
+function itemBlocks(items, kind, sequential=false) {
   const chosen=items.findIndex(item=>!item.status);
   const selected=chosen<0 ? 0 : chosen;
-  return `<section class="item-deck item-deck-${kind}" aria-label="${kind==='word'?'낱말 목록':'문제 목록'}">
+  return `<section class="item-deck item-deck-${kind}" ${sequential?'data-sequential':''} aria-label="${kind==='word'?'낱말 목록':'문제 목록'}">
     <div class="item-blocks">${items.map((item,i)=>`
-      <button type="button" class="item-block" data-open-block="${i}" aria-pressed="${i===selected}" aria-controls="block-panel-${i}" ${item.status?'data-result="'+item.status+'"':''}>
+      <button type="button" class="item-block" data-open-block="${i}" aria-pressed="${i===selected}" aria-controls="block-panel-${i}" ${sequential && chosen>=0 && i>chosen?'disabled':''} ${item.status?'data-result="'+item.status+'"':''}>
         <span class="block-label">${item.label}</span>${kind==='question'?'<span class="block-status">'+(item.status || '풀어 보기')+'</span>':''}
       </button>`).join('')}</div>
     ${items.map((item,i)=>`<div class="item-panel" id="block-panel-${i}" data-block-panel="${i}" tabindex="-1" ${i===selected?'':'hidden'}>${item.content}</div>`).join('')}
@@ -199,8 +201,12 @@ function itemBlocks(items, kind) {
   </section>`;
 }
 
-function wordBlocks(words) {
-  return itemBlocks(words.map((word,i)=>({label:word[0],content:wordCard(word,i)})),'word');
+function wordBlocks(words, record) {
+  const seen=record?.seenWords || [];
+  return itemBlocks(words.map((word,i)=>({
+    label:word[0], status:record && (record.done.includes(0) || seen.includes(i))?'읽음':'',
+    content:wordCard(word,i)
+  })),'word',Boolean(record));
 }
 
 function questionBlocks(questions, record, reviewing=false) {
@@ -211,7 +217,48 @@ function questionBlocks(questions, record, reviewing=false) {
     return {label:(i+1)+'번',status,content:resolved
       ? '<div class="panel resolved"><h3>'+(i+1)+'. '+q.prompt+'</h3><p class="good">복습 완료 ✓</p></div>'
       : quiz(q,i,record,reviewing)};
-  }),'question');
+  }),'question',!reviewing);
+}
+
+function refreshBlockLocks(deck) {
+  const controls=[...deck.querySelectorAll('[data-open-block]')];
+  const selected=controls.findIndex(button=>button.getAttribute('aria-pressed')==='true');
+  const next=deck.hasAttribute('data-sequential')?controls.findIndex(button=>!button.dataset.result):-1;
+  controls.forEach((button,i)=>{button.disabled=next>=0 && i>next;});
+  deck.querySelector('[data-block-move="1"]').disabled=!controls[selected+1] || controls[selected+1].disabled;
+}
+
+function completeStep(record) {
+  if(!record.done.includes(step)) record.done.push(step);
+  if(record.done.length===steps.length) record.finished=true;
+}
+
+function refreshLessonFlow(record) {
+  const notice=app.querySelector('#lesson-flow');
+  const summary=app.querySelector('[data-action="lesson-summary"]');
+  if(!notice || !summary) return;
+  const done=record.done.includes(step);
+  notice.textContent=record.finished?'이번 차시를 모두 마쳤어요!':
+    done?'위 메뉴에서 ‘'+steps[step+1]+'’를 눌러요.':
+    step===0?'낱말을 하나씩 열어 봐요.':'답을 확인하면 다음 문제가 열려요.';
+  summary.hidden=!record.finished;
+  app.querySelectorAll('.steps button').forEach((button,i)=>{
+    button.disabled=i>record.done.length;
+    button.querySelector('span').textContent=record.done.includes(i)?'✓':i+1;
+    button.toggleAttribute('data-next-step',done && !record.finished && i===step+1);
+  });
+}
+
+function markWordOpened(control) {
+  if(!control || route!=='learn' || step!==0 || control.dataset.result) return;
+  const index=Number(control.dataset.openBlock);
+  const saved=update(record=>{
+    record.seenWords=[...(record.seenWords || []),index];
+    if(record.seenWords.length===currentLesson().words.length) completeStep(record);
+  });
+  control.dataset.result='읽음';
+  refreshBlockLocks(control.closest('.item-deck'));
+  refreshLessonFlow(saved);
 }
 
 function selectBlock(control) {
@@ -223,7 +270,7 @@ function selectBlock(control) {
   panels.forEach((panel,i)=>{panel.hidden=i!==index;});
   deck.querySelector('.item-counter').textContent=(index+1)+' / '+panels.length;
   deck.querySelector('[data-block-move="-1"]').disabled=index===0;
-  deck.querySelector('[data-block-move="1"]').disabled=index===panels.length-1;
+  refreshBlockLocks(deck);
   return panels[index];
 }
 
@@ -310,16 +357,16 @@ function learn(p) {
   ];
   const lastStep = steps.length-1;
   const available = Math.min(p.done.length,lastStep);
-  const content = step===0 ? wordBlocks(lesson.words) :
+  const content = step===0 ? wordBlocks(lesson.words,p) :
     (step===lastStep ? `<article class="panel passage">${passageText(lesson)}${button('♪ 글 전체 듣기','passage')}${readingRecorder()}</article>` : '')+
     questionBlocks(lesson.quizzes[step-1],p);
   return `
     <div class="breadcrumbs"><a href="#map">학습 지도</a> <span aria-hidden="true">›</span> ${lessonId}차시 · ${lesson.title} · ${scheduledDate(lessonId)}</div>
     <ol class="steps" aria-label="학습 단계">${steps.map((name,i)=>`<li><button type="button" data-action="step-${i}" ${i>available?'disabled':''} ${step===i?'aria-current="step"':''}><span>${p.done.includes(i)?'✓':i+1}</span>${name}</button></li>`).join('')}</ol>
     ${pageTitle(steps[step],descriptions[step])}
+    <p id="lesson-flow" class="lesson-flow" role="status"></p>
     ${content}
-    <div class="controls lesson-end">${step>0?button('← 앞 단계','step-'+(step-1)):''}
-    ${button(step===lastStep?lessonId+'차시 마치기 ✿':'다음 단계 →','advance','primary')}<p id="advance-note" role="status"></p></div>`;
+    <button type="button" class="primary lesson-summary" data-action="lesson-summary" hidden>학습 완료 보기 ✿</button>`;
 }
 
 function render(focus=false) {
@@ -340,6 +387,12 @@ function render(focus=false) {
     input.value=p.answers[input.form.dataset.question].value;
   });
   syncRecorder();
+  if(route==='learn' && !gated && step<steps.length) {
+    refreshLessonFlow(p);
+    const selected=app.querySelector('.item-deck [aria-pressed="true"]');
+    if(selected) refreshBlockLocks(selected.closest('.item-deck'));
+    markWordOpened(selected);
+  }
   if(focus) { app.focus(); window.scrollTo(0,0); }
 }
 
@@ -527,10 +580,11 @@ app.addEventListener('submit',event=>{
   if(!raw) { status.textContent=q.options?'답을 하나 골라 주세요.':'답으로 쓸 낱말을 써 주세요.'; return; }
   const value=q.options ? q.options[Number(raw)] : raw.normalize('NFC');
   const correct=value===q.answer;
-  update(p=>{
+  const saved=update(p=>{
     if(!reviewing) p.answers[q.id]={value,correct};
     if(!correct) p.mistakes[q.id]=true;
     else delete p.mistakes[q.id];
+    if(!reviewing && currentLesson().quizzes[step-1].every(item=>p.answers[item.id])) completeStep(p);
   });
   if(reviewing && correct) reviewResolved.add(q.id);
   if(!reviewing || correct) Array.from(form.elements).forEach(field=>field.disabled=true);
@@ -541,19 +595,24 @@ app.addEventListener('submit',event=>{
     const control=item.closest('.item-deck').querySelector('[aria-controls="'+item.id+'"]');
     control.dataset.result=reviewing?'복습 완료':correct?'정답':'오답';
     control.querySelector('.block-status').textContent=control.dataset.result;
+    refreshBlockLocks(control.closest('.item-deck'));
   }
+  if(!reviewing) refreshLessonFlow(saved);
   if(correct && q.id.startsWith('v')) celebrateWord();
   if(!correct && reviewing) form.querySelector('input:checked, input[type=text]')?.focus();
 });
 
 app.addEventListener('click',event=>{
   const block=event.target.closest('[data-open-block]');
-  if(block) { selectBlock(block); return; }
+  if(block && !block.disabled) { selectBlock(block); markWordOpened(block); return; }
   const move=event.target.closest('[data-block-move]');
   if(move) {
     const deck=move.closest('.item-deck');
     const index=Number(deck.querySelector('[aria-pressed="true"]').dataset.openBlock)+Number(move.dataset.blockMove);
-    const panel=selectBlock(deck.querySelector('[data-open-block="'+index+'"]'));
+    const control=deck.querySelector('[data-open-block="'+index+'"]');
+    if(!control || control.disabled) return;
+    const panel=selectBlock(control);
+    markWordOpened(control);
     panel.focus({preventScroll:true});
     panel.scrollIntoView({block:'start'});
     return;
@@ -579,23 +638,9 @@ app.addEventListener('click',event=>{
     render(true);
     return;
   }
-  if(action==='advance') {
-    const p=progress();
-    if(step>=1 && !lesson.quizzes[step-1].every(q=>p.answers[q.id])) {
-      document.querySelector('#advance-note').textContent='아직 답을 확인하지 않은 문제가 있어요.';
-      const remaining=lesson.quizzes[step-1].find(q=>!p.answers[q.id]);
-      const form=app.querySelector('[data-question="'+remaining.id+'"]');
-      const panel=form.closest('[data-block-panel]');
-      selectBlock(app.querySelector('[aria-controls="'+panel.id+'"]'));
-      form.querySelector('input')?.focus();
-      return;
-    }
-    update(saved=>{
-      if(!saved.done.includes(step)) saved.done.push(step);
-      if(saved.done.length===steps.length) saved.finished=true;
-    });
+  if(action==='lesson-summary' && progress().finished) {
     cleanupAudio();
-    step++;
+    step=steps.length;
     render(true);
   }
 });
@@ -646,8 +691,9 @@ async function openStudentAccount(existing) {
 if(pagesSession.active && pagesSession.signedIn) {
   pagesSession.restore().then(account=>{
     if(account?.role==='student') { accountMode=true; return openStudentAccount(account); }
+    teacherSignedIn=account?.role==='teacher';
     navigate();
-    if(account?.role==='teacher') mountTeacherPanel(account);
+    if(teacherSignedIn) mountTeacherPanel(account);
   }).catch(()=>{
     app.textContent='로그인 상태를 확인하지 못했어요. 잠시 뒤 새로고침해 주세요.';
   });
