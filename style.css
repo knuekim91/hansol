@@ -118,7 +118,13 @@ a.tile:hover,.quick a:hover,.map-item.open:hover { background: #fcf5ff; }
 .audio-note { color: var(--muted); font-size: .92rem; }
 audio { max-width: 100%; margin: 6px 0; }
 .question h3,.resolved h3 { font-size: 1.15rem; margin-bottom: 12px; line-height: 1.45; }
-.question .art { max-width: 300px; margin-bottom: 13px; }
+.question-photo { margin: 0 0 16px; width: min(100%,390px); background: #f5edf8; border-radius: 16px; border: 1px solid var(--edge); overflow: hidden; }
+.question-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; }
+.question-photo figcaption { padding: 10px 12px; background: #fff; color: #3c3151; font-size: .86rem; }
+.photo-source-link { color: var(--purple); text-decoration: underline; margin-inline-start: .75em; }
+.photo-credits-list { padding-left: 25px; }
+.photo-credits-list li { margin-bottom: .6rem; overflow-wrap: anywhere; }
+.photo-credits-list a { color: var(--purple); text-decoration: underline; }
 .question fieldset { margin: 0 0 12px; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 9px; }
 .option { display: flex; align-items: center; gap: 9px; padding: 8px 13px; min-height: 46px; border: 1px solid var(--edge); border-radius: 12px; cursor: pointer; }
 .option:has(:checked) { background: #eee6fb; border-color: #9170b2; }

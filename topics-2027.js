@@ -345,12 +345,16 @@ function make2027Lesson([title, genre, wordsText, passageText, readingText], ind
   const rows = text => text.split('\n').map(line => line.split('|'));
   const words = rows(wordsText);
   const positions = (values, shift) => values.map((_,i) => values[(i+shift)%values.length]);
-  const vocab = words.slice(0,5).map(([term,meaning,example,art],i) => ({
-    id:'v'+(i+1), art, alt:'그림 단서 — '+meaning,
-    prompt:'그림과 뜻을 보고 알맞은 낱말을 골라요. '+meaning,
-    options:positions([term,words[(i+1)%8][0],words[(i+3)%8][0]],(index+i)%3),
-    answer:term, hint:example
-  }));
+  const photos = quizPhotos[index];
+  const vocab = photos.map((photo,i) => {
+    const wordIndex=i;
+    const [term,meaning,example]=words[wordIndex];
+    return {
+      id:'v'+(i+1), photo, prompt:(photo?'사진과 뜻을 보고':'다음 뜻을 읽고')+' 알맞은 낱말을 골라요. '+meaning,
+      options:positions([term,words[(wordIndex+1)%8][0],words[(wordIndex+3)%8][0]],(index+i)%3),
+      answer:term, hint:example
+    };
+  });
   const spelling = words.slice(4).map(([term,meaning,example,,misspelling],i) => ({
     id:'s'+(i+1), prompt:meaning+' '+(i<2?'바르게 쓴 낱말을 골라요.':'뜻에 알맞은 낱말을 직접 써요.'),
     options:i<2 ? positions([term,misspelling],(i+index)%2) : undefined,

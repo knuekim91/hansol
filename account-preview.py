@@ -289,9 +289,9 @@ class Request(BaseHTTPRequestHandler):
         elif EXTERNAL_ORIGIN and path == "/index.html":
             self.json(404, {"error": "로그인 화면에서 시작해 주세요."})
             return
-        static = {"accounts.html", "accounts.js", "index.html", "app.js", "lesson.js", "lessons.js", "topics-2027.js", "teacher-panel.js", "pages-link.js", "pages-api.js", "schedule.js", "art.js", "style.css"}
+        static = {"accounts.html", "accounts.js", "index.html", "app.js", "lesson.js", "lessons.js", "topics-2027.js", "quiz-photos.js", "photo-credits.html", "teacher-panel.js", "pages-link.js", "pages-api.js", "schedule.js", "art.js", "style.css"}
         name = path.lstrip("/")
-        if name in static or re.fullmatch(r"audio/(?:word-[0-7]|passage)\.wav|audio/(?:[2-9]|1[0-6])/(?:word-[0-7]|passage)\.mp3|audio/2027/(?:[1-9]|1[0-6])/(?:word-[0-7]|passage)\.mp3", name):
+        if name in static or re.fullmatch(r"photos/(?:0[1-9]|1[0-6])-0[1-5]\.webp", name) or re.fullmatch(r"audio/(?:word-[0-7]|passage)\.wav|audio/(?:[2-9]|1[0-6])/(?:word-[0-7]|passage)\.mp3|audio/2027/(?:[1-9]|1[0-6])/(?:word-[0-7]|passage)\.mp3", name):
             file = ROOT / name
             if not file.is_file():
                 self.json(404, {"error": "파일을 찾을 수 없어요."})
