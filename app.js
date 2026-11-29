@@ -17,6 +17,7 @@ let recordingPending = false;
 let recordingTimer;
 let narration;
 const accountMode = location.pathname==='/student';
+const logoutHome = location.hostname.endsWith('.trycloudflare.com') ? 'https://knuekim91.github.io/hansol/' : '/';
 let accountProgress = null;
 let recordingBlob = null;
 let submitting = false;
@@ -42,16 +43,13 @@ function write(key, value) {
 }
 
 function records() {
-  const stored = accountMode ? accountProgress : read(profile);
-  if(!stored) return {};
-  if(stored.lessons) return stored.lessons;
-  if(!Array.isArray(stored.done)) return {};
-  if(stored.version===2) return {1:stored};
-  return {1:{...stored,version:2,done:stored.done.filter(index=>index!==1).map(index=>index>1?index-1:index)}};
+  const stored=accountMode ? accountProgress : read(profile);
+  const entries=Object.entries(stored?.lessons || {});
+  return Object.fromEntries(entries.filter(([,record])=>record.course===courseId));
 }
 
 function progress(id=lessonId) {
-  return records()[id] || {version:2,done:[],answers:{},mistakes:{},finished:false};
+  return records()[id] || {version:2,course:courseId,done:[],answers:{},mistakes:{},finished:false};
 }
 
 function completedCount() {
@@ -67,7 +65,11 @@ function update(change) {
   const all=records();
   const record=progress(id);
   change(record);
-  const saved={lessons:{...all,[id]:record}};
+  const previous=accountMode ? accountProgress : read(profile);
+  const legacy=previous?.archivedLessons || {};
+  const older=Object.fromEntries(Object.entries(previous?.lessons || {}).filter(([,item])=>item.course!==courseId));
+  if(previous?.done && !previous.lessons) older[1]=previous;
+  const saved={lessons:{...all,[id]:record},archivedLessons:{...legacy,...older}};
   if(accountMode) {
     accountProgress=saved;
     const snapshot=JSON.stringify(record);
@@ -147,7 +149,7 @@ function map() {
       <section class="map-week"><h2><span class="tag">${week+1}주차</span> ${theme}</h2>
       <div class="map-grid">${titles.map((title,i)=>{
         const id=week*4+i+1;
-        const details='<span class="map-number">'+String(id).padStart(2,'0')+'</span><strong>'+title+'</strong><span class="lesson-date">'+scheduledDate(id)+'</span>';
+        const details='<div class="map-top"><span class="map-number">'+String(id).padStart(2,'0')+'</span><span class="genre-tag">'+lessons[id-1].genre+'</span></div><strong>'+title+'</strong><span class="lesson-date">'+scheduledDate(id)+'</span>';
         if(!lessonOpen(id)) return '<div class="map-item" aria-disabled="true">'+details+'<small>예정일에 열려요</small></div>';
         const p=progress(id);
         const label=p.finished?'학습 완료 · 다시 보기':p.done.length?'이어서 하기':'학습 열기 →';
@@ -181,7 +183,7 @@ function dictionary() {
 }
 
 function passageText(item) {
-  return `<h2>${item.passageTitle}</h2><div>${item.passage.map(line=>'<p>'+line+'</p>').join('')}</div>`;
+  return `<div class="passage-meta"><span class="genre-tag">${item.genre}</span><span>${item.passage.length}문장</span></div><h2>${item.passageTitle}</h2><div class="passage-lines">${item.passage.map(line=>'<p>'+line+'</p>').join('')}</div>`;
 }
 
 function quiz(q, index, record, reviewing=false) {
@@ -220,7 +222,7 @@ function readingRecorder() {
 
 function learn(p) {
   const lesson=currentLesson();
-  if(step===steps.length) return `<section class="panel celebration">${picture('garden')}<h1>${lessonId}차시를 마쳤어요!</h1><p>‘${lesson.title}’의 네 가지 활동을 마쳤어요.</p><p class="tag">분홍 꽃 1송이 · 20 코인</p><div class="controls"><a class="primary" href="#garden">꽃 정원 보기 →</a><a class="soft" href="${lessonLink('review',lessonId)}">오답 복습</a>${lessonId<lessons.length && lessonOpen(lessonId+1)?'<a class="soft" href="'+lessonLink('learn',lessonId+1)+'">다음 차시 →</a>':''}</div></section>`;
+  if(step===steps.length) return `<section class="panel celebration"><div class="flower-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>${picture('garden')}<h1>${lessonId}차시를 마쳤어요!</h1><p>‘${lesson.title}’의 네 가지 활동을 마쳤어요.</p><p class="tag">분홍 꽃 1송이 · 20 코인</p><div class="controls"><a class="primary" href="#garden">꽃 정원 보기 →</a><a class="soft" href="${lessonLink('review',lessonId)}">오답 복습</a>${lessonId<lessons.length && lessonOpen(lessonId+1)?'<a class="soft" href="'+lessonLink('learn',lessonId+1)+'">다음 차시 →</a>':''}</div></section>`;
   const descriptions = [
     '그림을 보고 낱말의 뜻과 예문을 익혀요.',
     '그림을 보고 알맞은 낱말을 골라요.',
@@ -252,6 +254,7 @@ function render(focus=false) {
   const screens = {home,map,garden,review,learn,dictionary};
   const gated=['learn','review','dictionary'].includes(route) && !lessonOpen(lessonId);
   const screen=gated ? lockedLesson : screens[route];
+  app.dataset.screen = route;
   app.innerHTML = (storageFailed ? '<p class="warning" role="status">브라우저가 저장을 막고 있어요. 이 창을 닫으면 진도가 사라질 수 있어요.</p>' : '') +
     screen(p) + '<p id="sound-status" class="notice" role="status"></p>';
   app.querySelectorAll('canvas').forEach(drawPicture);
@@ -305,7 +308,7 @@ function stopNarration() {
 async function speak(file, content) {
   if(recordingPending || microphone) { notice('녹음을 멈춘 뒤에 들을 수 있어요.'); return; }
   stopNarration();
-  const path=lessonId===1 ? file+'.wav' : lessonId+'/'+file+'.mp3';
+  const path='2027/'+lessonId+'/'+file+'.mp3';
   const audio=new Audio('./audio/'+path);
   audio.playbackRate=1.05;
   narration=audio;
@@ -452,7 +455,7 @@ app.addEventListener('submit',event=>{
   });
   if(reviewing && correct) reviewResolved.add(q.id);
   if(!reviewing || correct) Array.from(form.elements).forEach(field=>field.disabled=true);
-  status.className='feedback '+(correct?'good':'retry');
+  status.className='feedback '+(correct?'good feedback-pop':'retry');
   status.textContent=feedback(q,correct);
   if(!correct && reviewing) form.querySelector('input:checked, input[type=text]')?.focus();
 });
@@ -529,7 +532,7 @@ async function openStudentAccount() {
     try {
       await saving;
       await accountPost('/api/logout','{}');
-      location.replace('/');
+      location.replace(logoutHome);
     } catch {
       notice('로그아웃하지 못했어요. 다시 눌러 주세요.');
       logout.disabled=false;

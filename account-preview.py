@@ -236,7 +236,18 @@ class Request(BaseHTTPRequestHandler):
             return
         if path == "/":
             path = "/accounts.html"
-        if path == "/student":
+        if path == "/classroom":
+            with closing(database()) as db:
+                account, _ = self.session(db)
+            if not account or account["role"] != "teacher":
+                self.send_response(303)
+                self.send_header("Location", "/")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            path = "/index.html"
+        elif path == "/student":
             if EXTERNAL_ORIGIN:
                 with closing(database()) as db:
                     account, _ = self.session(db)
@@ -250,10 +261,13 @@ class Request(BaseHTTPRequestHandler):
         elif EXTERNAL_ORIGIN and path == "/index.html":
             self.json(404, {"error": "로그인 화면에서 시작해 주세요."})
             return
-        static = {"accounts.html", "accounts.js", "index.html", "app.js", "lesson.js", "lessons.js", "schedule.js", "art.js", "style.css"}
+        static = {"accounts.html", "accounts.js", "index.html", "app.js", "lesson.js", "lessons.js", "topics-2027.js", "teacher-panel.js", "pages-link.js", "schedule.js", "art.js", "style.css"}
         name = path.lstrip("/")
-        if name in static or re.fullmatch(r"audio/(?:word-[0-7]|passage)\.wav|audio/(?:[2-9]|1[0-6])/(?:word-[0-7]|passage)\.mp3", name):
+        if name in static or re.fullmatch(r"audio/(?:word-[0-7]|passage)\.wav|audio/(?:[2-9]|1[0-6])/(?:word-[0-7]|passage)\.mp3|audio/2027/(?:[1-9]|1[0-6])/(?:word-[0-7]|passage)\.mp3", name):
             file = ROOT / name
+            if not file.is_file():
+                self.json(404, {"error": "파일을 찾을 수 없어요."})
+                return
             mime = guess_type(str(file))[0] or "application/octet-stream"
             self.reply(200, file.read_bytes(), mime)
         else:
@@ -330,9 +344,14 @@ class Request(BaseHTTPRequestHandler):
                 db.execute("BEGIN IMMEDIATE")
                 prior = json.loads(db.execute("SELECT progress FROM accounts WHERE id=?", (account["id"],)).fetchone()[0])
                 lessons = prior.get("lessons", {"1": prior} if "done" in prior else {})
-                lessons[progress_lesson[1]] = value
+                archived = prior.get("archivedLessons", {})
+                number = progress_lesson[1]
+                previous = lessons.get(number)
+                if previous and previous.get("course") != value.get("course"):
+                    archived.setdefault(number, previous)
+                lessons[number] = value
                 db.execute("UPDATE accounts SET progress=? WHERE id=?",
-                           (json.dumps({"lessons": lessons}, ensure_ascii=False), account["id"]))
+                           (json.dumps({"lessons": lessons, "archivedLessons": archived}, ensure_ascii=False), account["id"]))
                 try:
                     name = f"progress-{progress_lesson[1]}.json"
                     data = json.dumps(value, ensure_ascii=False).encode()
