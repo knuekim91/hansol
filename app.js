@@ -348,7 +348,7 @@ function review(p) {
 function readingRecorder() {
   return `<section class="reading-recorder" aria-labelledby="record-heading">
     <h3 id="record-heading">내 목소리로 글 읽기</h3>
-    <p class="audio-note">소리 내어 읽고 내 목소리를 들어 봐요. 브라우저가 물어보면 마이크를 허용해 주세요. ${accountMode?'담임 선생님께 들려주려면 녹음한 뒤 직접 제출해요. 새로 제출한 녹음으로 이전 녹음이 바뀌어요. 시범에서는 테스트 소리만 사용해요.':'녹음은 서버로 보내지 않으며, 다른 화면으로 이동하면 지워져요.'} 녹음 없이도 문제를 풀 수 있어요.</p>
+    <p class="audio-note">${accountMode?'마이크를 허용하고 글을 읽어 녹음해요.<br>선생님께 들려주려면 제출해요.':'마이크를 허용하고 글을 읽어 녹음해요.<br>화면을 옮기면 녹음이 지워져요.'}</p>
     <div class="controls">${button('녹음 시작','record','primary')}${button('녹음 멈추기','stop')}${accountMode?button('담임에게 제출','submit-recording'):''}</div>
     <audio id="playback" controls hidden aria-label="내 목소리 재생"></audio>
   </section>`;
