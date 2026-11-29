@@ -348,7 +348,7 @@ function review(p) {
 function readingRecorder() {
   return `<section class="reading-recorder" aria-labelledby="record-heading">
     <h3 id="record-heading">내 목소리로 글 읽기</h3>
-    <p class="audio-note">${accountMode?'마이크를 허용하고 글을 읽어 녹음해요.<br>선생님께 들려주려면 제출해요.':'마이크를 허용하고 글을 읽어 녹음해요.<br>화면을 옮기면 녹음이 지워져요.'}</p>
+    <p class="audio-note">${accountMode?'마이크를 켜고 읽어 봐요.<br>녹음은 선생님께 제출해요.':'마이크를 켜고 읽어 봐요.<br>이동하면 녹음이 지워져요.'}</p>
     <div class="controls">${button('녹음 시작','record','primary')}${button('녹음 멈추기','stop')}${accountMode?button('담임에게 제출','submit-recording'):''}</div>
     <audio id="playback" controls hidden aria-label="내 목소리 재생"></audio>
   </section>`;
