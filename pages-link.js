@@ -1,4 +1,5 @@
 if (location.hostname === 'knuekim91.github.io' && location.pathname.startsWith('/hansol/')) {
+  document.querySelector('#profile').closest('label').hidden = true;
   const main = document.querySelector('#app');
   const template = document.querySelector('#pages-login');
   const notices = {
