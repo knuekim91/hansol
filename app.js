@@ -134,7 +134,7 @@ function home() {
 }
 
 const learningStatus=document.querySelector('#learning-status');
-const statusButton=document.querySelector('#student-name');
+const statusButton=document.querySelector('#learning-status-trigger');
 
 function openLearningStatus() {
   const all=records();
@@ -251,12 +251,13 @@ function quiz(q, index, record, reviewing=false) {
   const answer = !reviewing && record.answers[q.id];
   const vocabulary=q.id.startsWith("v");
   return `<form class="question panel${vocabulary?" vocab-question":""}" data-question="${q.id}" data-review="${reviewing}" novalidate>
-    <h3>${index+1}. ${q.prompt}</h3>
+    <h3>${index+1}. ${q.instruction || q.prompt}</h3>
+    ${q.instruction?'<p class="spelling-clue">'+q.prompt+'</p>':''}
     ${q.photo ? `<figure class="question-photo"><img src="${q.photo.src}" alt="${escapeAttribute(q.photo.alt)}" width="${q.photo.width}" height="${q.photo.height}" loading="lazy" decoding="async"><figcaption aria-hidden="true">${q.photo.alt}</figcaption></figure>` : ''}
     <div class="question-actions">${q.options ? `<fieldset><legend class="sr">알맞은 답 고르기</legend>${q.options.map((option,i)=>`<label class="option"><input type="radio" name="answer" value="${i}" ${answer?.value===option?'checked':''} ${answer?'disabled':''}><span>${option}</span></label>`).join('')}</fieldset>` :
     `<label class="write">답으로 쓸 낱말 <input name="answer" type="text" maxlength="24" autocomplete="off" spellcheck="false" ${answer?'disabled':''}></label>`}
     <button class="${vocabulary?"primary":"soft"}" type="submit" ${answer?'disabled':''}>정답 확인</button></div>
-    <p class="feedback ${answer?(answer.correct?'good':'retry'):''}" role="status">${answer?feedback(q,answer.correct):''}</p></form>`;
+    <div class="feedback ${answer?(answer.correct?'good':'retry'):''}" role="status">${answer?feedback(q,answer.correct):''}</div></form>`;
 }
 
 function celebrateWord() {
@@ -270,6 +271,9 @@ function celebrateWord() {
 }
 
 function feedback(q, correct) {
+  if(q.instruction) {
+    return `<strong class="answer-result">${correct?'맞았어요!':'틀렸어요.'}</strong><span class="answer-example"><b>예시</b> ${q.hint}</span>`;
+  }
   return correct ? '맞았어요! '+q.hint : '정답은 ‘'+q.answer+'’이에요. '+q.hint+' 오답 복습에 담았어요.';
 }
 
@@ -317,7 +321,6 @@ function learn(p) {
 function render(focus=false) {
   const p = progress();
   profileSelect.value = profile;
-  document.querySelector('#coins').textContent = '◉ '+completedCount()*20;
   document.querySelectorAll('nav a').forEach(a=>{
     if(a.hash==='#'+route) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
@@ -528,7 +531,7 @@ app.addEventListener('submit',event=>{
   if(reviewing && correct) reviewResolved.add(q.id);
   if(!reviewing || correct) Array.from(form.elements).forEach(field=>field.disabled=true);
   status.className='feedback '+(correct?'good feedback-pop':'retry');
-  status.textContent=feedback(q,correct);
+  status.innerHTML=feedback(q,correct);
   if(!reviewing || correct) {
     const item=form.closest('[data-block-panel]');
     const control=item.closest('.item-deck').querySelector('[aria-controls="'+item.id+'"]');
@@ -617,8 +620,7 @@ async function openStudentAccount(existing) {
   const name=document.querySelector('#student-name');
   name.hidden=false;
   name.textContent=account.name;
-  name.setAttribute('aria-label',account.name+'의 학습현황');
-  name.title='나의 학습현황';
+  statusButton.setAttribute('aria-label',account.name+'의 학습현황');
   document.querySelector('#storage-description').textContent='진도와 직접 제출한 녹음은 시범 컴퓨터에 저장돼요.';
   const logout=document.querySelector('#student-logout');
   logout.hidden=false;

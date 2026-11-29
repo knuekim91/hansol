@@ -356,7 +356,8 @@ function make2027Lesson([title, genre, wordsText, passageText, readingText], ind
     };
   });
   const spelling = words.slice(4).map(([term,meaning,example,,misspelling],i) => ({
-    id:'s'+(i+1), prompt:meaning+' '+(i<2?'바르게 쓴 낱말을 골라요.':'뜻에 알맞은 낱말을 직접 써요.'),
+    id:'s'+(i+1), instruction:i<2?'바르게 쓴 낱말을 고르세요.':'뜻에 알맞은 낱말을 직접 써 보세요.',
+    prompt:term==='물때'?'“바닷물이 들어오고 빠지는 정해진 때”를 말하는 낱말이에요.':meaning,
     options:i<2 ? positions([term,misspelling],(i+index)%2) : undefined,
     answer:term, hint:example
   }));

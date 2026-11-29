@@ -374,3 +374,12 @@ html:has(.steps) { scroll-padding-top: 90px; }
 @media (max-width: 380px) {
   .status-trigger { font-size: .82rem; padding-inline: 8px; }
 }
+
+.spelling-clue { color: #674098; font-size: 1.04rem; font-weight: 800; margin: 0 0 13px; }
+.answer-result,.answer-example { display: block; }
+.answer-example { margin-top: 3px; }
+.answer-example b { margin-inline-end: .25em; }
+#student-name { white-space: nowrap; }
+@media (max-width: 380px) {
+  #student-name { font-size: .88rem; }
+}
