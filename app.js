@@ -704,7 +704,7 @@ async function openStudentAccount(existing) {
   name.hidden=false;
   name.textContent=account.name;
   statusButton.setAttribute('aria-label',account.name+'의 학습현황');
-  document.querySelector('#storage-description').textContent='진도와 직접 제출한 녹음은 시범 컴퓨터에 저장돼요.';
+  document.querySelector('#storage-description').textContent='진도와 직접 제출한 녹음은 비공개로 저장돼요.';
   const logout=document.querySelector('#student-logout');
   logout.hidden=false;
   logout.addEventListener('click',async()=>{

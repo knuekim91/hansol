@@ -1,6 +1,8 @@
 const pagesSession = (() => {
   const endpoint = document.querySelector('meta[name="flower-api"]')?.content;
   const active = Boolean(endpoint && location.hostname === 'knuekim91.github.io' && location.pathname.startsWith('/hansol/'));
+  const publishable = document.querySelector('meta[name="flower-publishable-key"]')?.content;
+  if(active && publishable) return makeFlowerSupabase(endpoint,publishable);
   const key = 'hansol.flower.session';
   const storage = active ? sessionStorage : null;
 
