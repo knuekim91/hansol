@@ -426,3 +426,13 @@ html:has(.steps) { scroll-padding-top: 90px; }
   white-space: nowrap;
   transform: rotate(-7deg);
 }
+
+.item-deck-word[data-sequential] > .item-deck-nav { margin: 0 0 14px; }
+.garden-photos, .garden-empty { width: 100%; max-width: 360px; border-radius: 14px; overflow: hidden; }
+.garden-photos { display: grid; gap: 3px; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #dcebdd; }
+.garden-photos[data-blooms="1"] { grid-template-columns: 1fr; }
+.garden-photos:is([data-blooms="2"],[data-blooms="3"],[data-blooms="4"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.garden-photos:is([data-blooms="5"],[data-blooms="6"],[data-blooms="7"],[data-blooms="8"],[data-blooms="9"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.garden-photos img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.garden-empty, .garden-photos[data-blooms="1"] img { aspect-ratio: 5 / 3; object-fit: cover; }
+.celebration .garden-photos { margin-inline: auto; }

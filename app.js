@@ -188,17 +188,20 @@ function wordCard(word,i) {
 function itemBlocks(items, kind, sequential=false) {
   const chosen=items.findIndex(item=>!item.status);
   const selected=chosen<0 ? 0 : chosen;
+  const wordLesson=kind==='word' && sequential;
+  const navigation=`<div class="item-deck-nav">
+      <button class="soft" type="button" data-block-move="-1" ${selected===0?'disabled':''}>← 이전 ${kind==='word'?'낱말':'문제'}</button>
+      <span class="item-counter" aria-live="polite">${selected+1} / ${items.length}</span>
+      <button class="soft" type="button" data-block-move="1" ${selected===items.length-1?'disabled':''}>다음 ${kind==='word'?'낱말':'문제'} →</button>
+    </div>`;
   return `<section class="item-deck item-deck-${kind}" ${sequential?'data-sequential':''} aria-label="${kind==='word'?'낱말 목록':'문제 목록'}">
-    <div class="item-blocks">${items.map((item,i)=>`
+    ${wordLesson?navigation:''}
+    <div class="item-blocks" ${wordLesson?'hidden':''}>${items.map((item,i)=>`
       <button type="button" class="item-block" data-open-block="${i}" aria-pressed="${i===selected}" aria-controls="block-panel-${i}" ${sequential && chosen>=0 && i>chosen?'disabled':''} ${item.status?'data-result="'+item.status+'"':''}>
         <span class="block-label">${item.label}</span>${kind==='question'?'<span class="block-status">'+(item.status || '풀어 보기')+'</span>':''}
       </button>`).join('')}</div>
     ${items.map((item,i)=>`<div class="item-panel" id="block-panel-${i}" data-block-panel="${i}" tabindex="-1" ${i===selected?'':'hidden'}>${item.content}</div>`).join('')}
-    <div class="item-deck-nav">
-      <button class="soft" type="button" data-block-move="-1" ${selected===0?'disabled':''}>← 이전 ${kind==='word'?'낱말':'문제'}</button>
-      <span class="item-counter" aria-live="polite">${selected+1} / ${items.length}</span>
-      <button class="soft" type="button" data-block-move="1" ${selected===items.length-1?'disabled':''}>다음 ${kind==='word'?'낱말':'문제'} →</button>
-    </div>
+    ${wordLesson?'':navigation}
   </section>`;
 }
 
@@ -277,11 +280,17 @@ function selectBlock(control) {
   return panels[index];
 }
 
+function gardenPhotos(count) {
+  if(!count) return '<img class="garden-empty" src="photos/garden-0.webp" alt="꽃이 피기 전의 화단">';
+  const photos=Array.from({length:count},(_,i)=>`<img src="photos/garden-${i%4+1}.webp" alt="" decoding="async">`).join('');
+  return `<div class="garden-photos" data-blooms="${count}" role="img" aria-label="코스모스 사진 ${count}송이">${photos}</div>`;
+}
+
 function garden() {
   const count=completedCount();
   const milestones=lessons.map((item,i)=>progress(i+1).finished?'<li>✿ '+(i+1)+'차시 · '+item.title+'</li>':'').join('');
   return pageTitle('나의 꽃 정원','차시를 마칠 때마다 꽃을 받아요.')+
-    `<section class="garden panel">${picture(count?'garden':'seed')}<div><h2>${count?'꽃 '+count+'송이가 피었어요!':'첫 번째 꽃을 기다리고 있어요'}</h2>
+    `<section class="garden panel">${gardenPhotos(count)}<div><h2>${count?'꽃 '+count+'송이가 피었어요!':'첫 번째 꽃을 기다리고 있어요'}</h2>
     <p class="tag">꽃 ${count}송이</p>
     ${milestones?'<ul class="flowers">'+milestones+'</ul>':'<p>네 가지 활동을 마치면 꽃이 피어요.</p>'}
     <div><a class="primary" href="#map">학습 지도 보기 →</a></div></div></section>`;
@@ -368,7 +377,7 @@ function readingRecorder() {
 
 function learn(p) {
   const lesson=currentLesson();
-  if(step===steps.length) return `<section class="panel celebration"><div class="flower-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>${picture('garden')}<h1>${lessonId}차시를 마쳤어요!</h1><p>‘${lesson.title}’의 네 가지 활동을 마쳤어요.</p><p class="tag">분홍 꽃 1송이</p><div class="controls"><a class="primary" href="#garden">꽃 정원 보기 →</a><a class="soft" href="${lessonLink('review',lessonId)}">오답 복습</a>${lessonId<lessons.length && lessonOpen(lessonId+1)?'<a class="soft" href="'+lessonLink('learn',lessonId+1)+'">다음 차시 →</a>':''}</div></section>`;
+  if(step===steps.length) return `<section class="panel celebration"><div class="flower-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>${gardenPhotos(completedCount())}<h1>${lessonId}차시를 마쳤어요!</h1><p>‘${lesson.title}’의 네 가지 활동을 마쳤어요.</p><p class="tag">꽃 1송이</p><div class="controls"><a class="primary" href="#garden">꽃 정원 보기 →</a><a class="soft" href="${lessonLink('review',lessonId)}">오답 복습</a>${lessonId<lessons.length && lessonOpen(lessonId+1)?'<a class="soft" href="'+lessonLink('learn',lessonId+1)+'">다음 차시 →</a>':''}</div></section>`;
   const descriptions = [
     '사진과 쉬운 뜻, 예문으로 낱말을 익혀요.',
     '사진과 뜻을 보고 알맞은 낱말을 골라보세요.',
@@ -647,8 +656,10 @@ app.addEventListener('click',event=>{
     if(!control || control.disabled) return;
     const panel=selectBlock(control);
     markWordOpened(control);
-    panel.focus({preventScroll:true});
-    panel.scrollIntoView({block:'start'});
+    if(!deck.matches('.item-deck-word[data-sequential]')) {
+      panel.focus({preventScroll:true});
+      panel.scrollIntoView({block:'start'});
+    }
     return;
   }
   const action=event.target.closest('[data-action]')?.dataset.action;
