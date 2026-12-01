@@ -169,8 +169,8 @@ function map() {
         const details='<div class="map-top"><span class="map-number">'+String(id).padStart(2,'0')+'</span><span class="genre-tag">'+lessons[id-1].genre+'</span></div><strong>'+title+'</strong><span class="lesson-date">'+scheduledDate(id)+'</span>';
         if(!lessonOpen(id)) return '<div class="map-item" aria-disabled="true">'+details+'<small>예정일에 열려요</small></div>';
         const p=progress(id);
-        const label=p.finished?'학습 완료 · 다시 보기':p.done.length?'이어서 하기':'학습 열기 →';
-        return '<a href="'+lessonLink('learn',id)+'" class="map-item open">'+details+'<small>'+label+'</small></a>';
+        const label=p.finished?'다시 보기 →':p.done.length?'이어서 하기':'학습 열기 →';
+        return '<a href="'+lessonLink('learn',id)+'" class="map-item open'+(p.finished?' completed':'')+'">'+details+'<div class="map-footer"><small>'+label+'</small>'+(p.finished?'<span class="completion-tape">학습 완료</span>':'')+'</div></a>';
       }).join('')}</div></section>`).join('');
 }
 

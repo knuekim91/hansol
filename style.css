@@ -408,3 +408,18 @@ html:has(.steps) { scroll-padding-top: 90px; }
 .written-hint { background: #efe3fa; color: #553181; padding: 10px 14px; border-radius: 12px; }
 
 .student-detail-toggle { cursor: pointer; color: #553181; font-weight: 750; margin-top: 8px; padding-block: 8px; }
+
+.map-item.open.completed { border-color: currentColor; border-width: 2px 2px 4px; }
+.map-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin-top: auto; }
+.completion-tape {
+  margin-inline-start: auto;
+  padding: 3px 10px;
+  background: #ffedaa;
+  color: #45315c;
+  border: 1px dashed #8d723b;
+  border-radius: 3px;
+  font-size: .76rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: rotate(-7deg);
+}
