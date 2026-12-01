@@ -146,9 +146,9 @@ function openLearningStatus() {
   const firstReview=lessons.findIndex((_,i)=>lessonOpen(i+1) && Object.keys(all[i+1]?.mistakes || {}).length)+1 || next || 1;
   learningStatus.querySelector('#learning-status-summary').innerHTML=`
     <dl class="learning-stats">
-      <div><dt>이번 차시 진도</dt><dd>${current.done.length} / 4단계</dd></div>
-      <div><dt>완료한 차시</dt><dd>${complete} / ${lessons.length}차시</dd></div>
-      <div><dt>모은 꽃 · 코인</dt><dd>${complete}송이 · ${complete*20}코인</dd></div>
+      <div><dt>이번 차시 진도</dt><dd><progress aria-hidden="true" value="${current.done.length}" max="${steps.length}"></progress><span>${current.done.length} / ${steps.length}단계</span></dd></div>
+      <div><dt>완료한 차시</dt><dd><progress aria-hidden="true" value="${complete}" max="${lessons.length}"></progress><span>${complete} / ${lessons.length}차시</span></dd></div>
+      <div><dt>모은 꽃</dt><dd><span>${complete}송이</span></dd></div>
     </dl>
     <div class="status-links"><a class="soft" href="#map">학습 지도</a><a class="soft" href="#garden">꽃 정원</a><a class="soft" href="${lessonLink('review',firstReview)}">오답 복습 ${wrong}개</a></div>`;
   learningStatus.showModal();
@@ -280,9 +280,9 @@ function selectBlock(control) {
 function garden() {
   const count=completedCount();
   const milestones=lessons.map((item,i)=>progress(i+1).finished?'<li>✿ '+(i+1)+'차시 · '+item.title+'</li>':'').join('');
-  return pageTitle('나의 꽃 정원','차시를 마칠 때마다 꽃과 코인을 받아요.')+
+  return pageTitle('나의 꽃 정원','차시를 마칠 때마다 꽃을 받아요.')+
     `<section class="garden panel">${picture(count?'garden':'seed')}<div><h2>${count?'꽃 '+count+'송이가 피었어요!':'첫 번째 꽃을 기다리고 있어요'}</h2>
-    <p class="tag">꽃 ${count}송이 · ${count*20} 코인</p>
+    <p class="tag">꽃 ${count}송이</p>
     ${milestones?'<ul class="flowers">'+milestones+'</ul>':'<p>네 가지 활동을 마치면 꽃이 피어요.</p>'}
     <div><a class="primary" href="#map">학습 지도 보기 →</a></div></div></section>`;
 }
@@ -368,7 +368,7 @@ function readingRecorder() {
 
 function learn(p) {
   const lesson=currentLesson();
-  if(step===steps.length) return `<section class="panel celebration"><div class="flower-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>${picture('garden')}<h1>${lessonId}차시를 마쳤어요!</h1><p>‘${lesson.title}’의 네 가지 활동을 마쳤어요.</p><p class="tag">분홍 꽃 1송이 · 20 코인</p><div class="controls"><a class="primary" href="#garden">꽃 정원 보기 →</a><a class="soft" href="${lessonLink('review',lessonId)}">오답 복습</a>${lessonId<lessons.length && lessonOpen(lessonId+1)?'<a class="soft" href="'+lessonLink('learn',lessonId+1)+'">다음 차시 →</a>':''}</div></section>`;
+  if(step===steps.length) return `<section class="panel celebration"><div class="flower-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>${picture('garden')}<h1>${lessonId}차시를 마쳤어요!</h1><p>‘${lesson.title}’의 네 가지 활동을 마쳤어요.</p><p class="tag">분홍 꽃 1송이</p><div class="controls"><a class="primary" href="#garden">꽃 정원 보기 →</a><a class="soft" href="${lessonLink('review',lessonId)}">오답 복습</a>${lessonId<lessons.length && lessonOpen(lessonId+1)?'<a class="soft" href="'+lessonLink('learn',lessonId+1)+'">다음 차시 →</a>':''}</div></section>`;
   const descriptions = [
     '사진과 쉬운 뜻, 예문으로 낱말을 익혀요.',
     '사진과 뜻을 보고 알맞은 낱말을 골라보세요.',

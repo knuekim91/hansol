@@ -41,10 +41,9 @@ header { background: #fff; border-bottom: 1px solid #efe6f4; }
 .logo,.tile-icon { display: grid; place-items: center; flex: none; border-radius: 14px; }
 .logo { width: 40px; height: 40px; font-size: 24px; background: var(--lavender); color: var(--purple); }
 nav,.account { display: flex; gap: 7px; align-items: center; }
-nav a,.coin,select { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 8px 13px; border-radius: 12px; font-weight: 750; white-space: nowrap; font-size: 14px; }
+nav a,select { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 8px 13px; border-radius: 12px; font-weight: 750; white-space: nowrap; font-size: 14px; }
 nav a { color: var(--muted); }
 nav a:hover,nav [aria-current] { color: #593784; background: #f3ebfc; }
-.coin { color: #79531a; background: #fff3d7; }
 select { border: 1px solid var(--edge); color: var(--ink); background: #fff; }
 main { width: min(1160px,94%); margin: 28px auto 0; min-height: 66vh; }
 footer { text-align: center; color: var(--muted); padding: 30px 16px; font-size: .85rem; }
@@ -157,7 +156,7 @@ audio { max-width: 100%; margin: 6px 0; }
   .brand { font-size: 17px; gap: 6px; }
   .logo { width: 31px; height: 33px; }
   .account { gap: 4px; }
-  select,.coin { font-size: .8rem; padding-inline: 6px; }
+  select { font-size: .8rem; padding-inline: 6px; }
   .hero { grid-template-columns: 1fr; border-radius: 23px; }
   .hero-copy { padding: 27px 22px 0; }
   .hero .art { width: min(100%,380px); margin: -22px auto -5px; }
@@ -366,7 +365,11 @@ html:has(.steps) { scroll-padding-top: 90px; }
 .status-heading h2 { margin: 0; font-size: 1.33rem; }
 .status-heading .soft,.status-links .soft { min-height: 44px; padding: 6px 10px; }
 .learning-stats { display: grid; gap: 7px; margin: 15px 0; }
-.learning-stats div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 8px; padding: 8px 11px; border-radius: 11px; background: #f7f2fd; }
+.learning-stats div { position: relative; isolation: isolate; overflow: hidden; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 8px; padding: 8px 11px; border-radius: 11px; background: #f7f2fd; }
+.learning-stats progress { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; border: 0; appearance: none; background: transparent; }
+.learning-stats progress::-webkit-progress-bar { background: transparent; }
+.learning-stats progress::-webkit-progress-value { background: #dfcef6; }
+.learning-stats progress::-moz-progress-bar { background: #dfcef6; }
 .learning-stats dt { font-weight: 750; }
 .learning-stats dd { margin: 0; font-weight: 820; color: #533480; }
 .status-links { display: flex; flex-wrap: wrap; gap: 7px; }
